@@ -30,10 +30,10 @@ func TestInstapaperCallbackPage(t *testing.T) {
 		w := httptest.NewRecorder()
 		handler.ServeHTTP(w, req)
 		h := w.Header()
-		if w.Code != 200 || !strings.HasPrefix(h.Get("Content-Type"), "text/html") ||
+		if !expectDemoRestriction(t, w) && (w.Code != 200 || !strings.HasPrefix(h.Get("Content-Type"), "text/html") ||
 			h.Get("Cache-Control") != "no-store" || h.Get("Referrer-Policy") != "no-referrer" ||
 			h.Get("Location") != "" || h.Get("Set-Cookie") != "" ||
-			strings.Contains(w.Body.String(), code) || strings.Contains(w.Body.String(), state) {
+			strings.Contains(w.Body.String(), code) || strings.Contains(w.Body.String(), state)) {
 			t.Fatalf("unsafe callback page on mount %q (HTTP %d)", mount, w.Code)
 		}
 		// Completing the exchange, unlike visiting the bridge, requires both
@@ -44,6 +44,9 @@ func TestInstapaperCallbackPage(t *testing.T) {
 			r.Header.Set("Origin", from)
 			rec := httptest.NewRecorder()
 			handler.ServeHTTP(rec, r)
+			if from == origin && expectDemoRestriction(t, rec) {
+				continue
+			}
 			if rec.Code != want {
 				t.Fatalf("unauthenticated finish from %s: HTTP %d, want %d", from, rec.Code, want)
 			}

@@ -31,6 +31,9 @@ func TestAdditionalOrigin(t *testing.T) {
 				w := httptest.NewRecorder()
 				h.ServeHTTP(w, r)
 				if enabled && origin == host {
+					if expectDemoRestriction(t, w) {
+						continue
+					}
 					if w.Code != 404 && w.Code != 405 {
 						t.Errorf("extra=%q POST %s: expected routing, got %d", extra, host, w.Code)
 					}

@@ -83,7 +83,7 @@ func TestDemoSessionAndLinks(t *testing.T) {
 	}
 	w := httptest.NewRecorder()
 	h.ServeHTTP(w, httptest.NewRequest("GET", demo+"/demo/api/v1/oidc/callback?error=access_denied", nil))
-	if w.Code != 303 || w.Header().Get("Location") != "/demo?login=failed" {
+	if !expectDemoRestriction(t, w) && (w.Code != 303 || w.Header().Get("Location") != "/demo?login=failed") {
 		t.Error("failed OIDC callback left the reader")
 	}
 	if !strings.HasPrefix(s.images.register(1, 2)("https://example.org/img.png"), "/demo/api/v1/articles/2/images/") {

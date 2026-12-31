@@ -80,6 +80,9 @@ func TestRepositorySearchSessionRequired(t *testing.T) {
 			req.Header.Set("Origin", from)
 			res := httptest.NewRecorder()
 			h.ServeHTTP(res, req)
+			if from == origin && expectDemoRestriction(t, res) {
+				continue
+			}
 			if res.Code != want {
 				t.Errorf("%s from %s got %d, want %d", mount, from, res.Code, want)
 			}

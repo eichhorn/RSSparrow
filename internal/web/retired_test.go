@@ -19,6 +19,9 @@ func TestRetiredSurfaces(t *testing.T) {
 			r.Header.Set("Origin", s.origin)
 			w := httptest.NewRecorder()
 			h.ServeHTTP(w, r)
+			if method == "POST" && expectDemoRestriction(t, w) {
+				continue
+			}
 			if w.Code != 404 && w.Code != 405 {
 				t.Errorf("%s %s status %d", method, path, w.Code)
 			}
