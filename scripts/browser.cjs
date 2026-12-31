@@ -3,8 +3,8 @@ const { execFileSync } = require('node:child_process')
 const { randomBytes } = require('node:crypto')
 const assert = require('node:assert/strict')
 async function run(){
- const password=randomBytes(24).toString('hex')
- execFileSync('docker',['compose','exec','-T','api','/rssparrow','user','uitest','Admin'],{input:password+'\n'})
+ const password=process.env.RSSPARROW_UI_TEST_PASSWORD||randomBytes(24).toString('hex')
+ if(!process.env.RSSPARROW_UI_TEST_PASSWORD)execFileSync('docker',['compose','exec','-T','api','/rssparrow','user','uitest','Admin'],{input:password+'\n'})
  const browser=await chromium.launch({channel:'chrome'})
  try{
   const page=await browser.newPage({viewport:{width:1380,height:840}})

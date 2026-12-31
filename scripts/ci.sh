@@ -60,12 +60,15 @@ docker compose exec -T db createdb -U postgres -O rssparrow rssparrow_oauth_test
 test_database RSSPARROW_TEST_INSTAPAPER_OAUTH rssparrow_oauth_test '^TestInstapaperOAuthPostgreSQL$' ./internal/web
 test_database RSSPARROW_TEST_FIRST_RUN rssparrow_first_test '^TestPostgreSQLFirstRun$' ./internal/web
 test_database RSSPARROW_TEST_INSTAPAPER rssparrow_export_test '^TestInstapaperPostgreSQL$' ./internal/web
-test_database RSSPARROW_TEST_DB rssparrow '.' ./...
+docker compose exec -T db createdb -U postgres -O rssparrow rssparrow_integration_test
+test_database RSSPARROW_TEST_DB rssparrow_integration_test '.' ./...
 docker compose up --no-build -d --wait --wait-timeout 120
 curl -fsS http://localhost:8080/healthz
 curl -fsS http://localhost:8080/ | grep -q RSSparrow
 docker compose ps --status running --services | grep -qx worker
 sh scripts/first-run-test.sh
+export RSSPARROW_UI_TEST_PASSWORD=$(openssl rand -hex 24)
+printf "%s\n" "$RSSPARROW_UI_TEST_PASSWORD" | docker compose exec -T api /rssparrow user uitest Admin
 sh scripts/backup-test.sh
 node scripts/check-version.cjs
 for file in scripts/*-test.cjs; do node "$file"; done
