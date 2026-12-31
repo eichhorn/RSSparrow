@@ -13,3 +13,7 @@ Based on the tested 0.3.0-dev.15 reader. No database changes in the promotion.
 ## v0.3.0-dev.16 · Hosted guest experience
 
 The disposable demo build offers a shared guest button. All visitors share the sample account. Never use private data. Normal builds retain standard authentication.
+
+## v0.3.0-dev.17 · Guest login repair
+
+Restore the mail login function declaration and check browser scripts for syntax errors before deployment.

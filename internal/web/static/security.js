@@ -463,15 +463,7 @@ async function access43(){
  }
  query.oninput()
 }
-function if(host.querySelector('.releaseBadge')?.textContent==='demo'){
-  signin.hidden=key.hidden=join.hidden=true
-  const wrap=document.createElement('div')
-  wrap.innerHTML='<p>Explore a shared sample library. Changes reset daily. Please keep personal information out of this demo.</p><button type="button" class="selected">Explore as guest</button>'
-  signin.after(wrap)
-  wrap.querySelector('button').onclick=()=>begin('login',{login:'guest',password:''})
-  return
- }
- mailLogin43(config,show,form){
+function mailLogin43(config,show,form){
  const match=location.hash.match(/^#account=(link|reset|invite|signup|verify)\.([A-Za-z0-9_-]+)$/)
  if(match)history.replaceState(null,'',location.pathname)
  if(!config.local)return
