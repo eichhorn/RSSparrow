@@ -1,0 +1,196 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Configuration · RSSparrow Docs</title><link rel="icon" href="logo.svg"><link rel="stylesheet" href="guide.css?v=2"><script defer src="guide.js?v=2"></script><header><a href="index.html"><img src="logo.svg" alt="">RSSparrow <span>Docs</span></a><a href="https://rssparrow.app">Website ↗</a><a href="https://github.com/eichhorn/RSSparrow">GitHub ↗</a></header><main><nav><input type="search" aria-label="Filter guides" placeholder="Find a guide…"><small>Get started</small><a  href="index.html">Installation</a><a  href="first-run.html">First administrator</a><small>Reading</small><a  href="reader.html">Reader & settings</a><a  href="read-later.html">Instapaper</a><small>Operations</small><a aria-current="page" href="configuration.html">Configuration</a><a  href="releases.html">Release channels</a><a  href="architecture.html">Architecture</a><a  href="roadmap.html">Roadmap</a></nav><article><small>Web &amp; Feed Hub · v0.3.0</small><h1>Configuration reference</h1>
+<p>Use a .env next to Compose for non-secret substitutions. A variable reaches a container only when its service passes it through. Check the exact file for your channel. Run <code>docker compose config -q</code> and recreate affected services after changes. Keep rendered configuration private.</p>
+<div class="snippet"><div class="toolbar"><span>INI</span></div><pre><code><span style="color:#89D9FF">RSSPARROW_ORIGIN</span>=<span style="color:#98edcc">https://reader.example.org</span>
+<span style="color:#89D9FF">RSSPARROW_BIND</span>=<span style="color:#98edcc">127.0.0.1</span>
+<span style="color:#89D9FF">RSSPARROW_PORT</span>=<span style="color:#98edcc">8080</span>
+<span style="color:#89D9FF">RSSPARROW_WORKERS</span>=<span style="color:#98edcc">3</span>
+</code></pre></div>
+<h2 id="deployment-and-service">Deployment and service</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>RSSPARROW_ORIGIN</td>
+<td>Canonical browser origin including scheme and nonstandard port. Quickstart defaults to <a href="http://127.0.0.1:8080">http://127.0.0.1:8080</a>.</td>
+</tr>
+<tr>
+<td>RSSPARROW_BIND / RSSPARROW_PORT</td>
+<td>Host interface and port. Container listens on 8080. Changing a host port also requires checking the origin.</td>
+</tr>
+<tr>
+<td>RSSPARROW_ADDITIONAL_ORIGIN</td>
+<td>Optional second trusted origin for the same data. Requires explicit API environment wiring.</td>
+</tr>
+<tr>
+<td>RSSPARROW_DEMO_ORIGIN</td>
+<td>Additional origin served at /demo. Shares data. This routing option never activates guest resets.</td>
+</tr>
+<tr>
+<td>RSSPARROW_IMAGE / RSSPARROW_MAINTENANCE_IMAGE</td>
+<td>Source Compose image names for the app and backup utility. The pinned release uses a literal reference.</td>
+</tr>
+<tr>
+<td>RSSPARROW_WORKERS</td>
+<td>Feed refresh concurrency, 1 to 16. Begin at 3 and check publisher errors before increasing.</td>
+</tr>
+<tr>
+<td>RSSPARROW_PRECACHE_DEFAULT</td>
+<td>Default server preloading for unread articles, true.</td>
+</tr>
+<tr>
+<td>RSSPARROW_OFFLINE_DEFAULT</td>
+<td>Default device copies, true. Consider false on shared computers. Existing preferences take precedence.</td>
+</tr>
+<tr>
+<td>RSSPARROW_BROWSER</td>
+<td>1 enables the optional browser integration. Requires its separate runtime. Leave unset for normal installs.</td>
+</tr>
+<tr>
+<td>PGHOST / PGPORT</td>
+<td>PostgreSQL endpoint, db and 5432 on the internal network.</td>
+</tr>
+<tr>
+<td>PGDATABASE / PGUSER</td>
+<td>Database and application role, normally rssparrow. The guest database is reserved.</td>
+</tr>
+<tr>
+<td>PGSSLMODE</td>
+<td>Bundled isolated network uses disable. Use certificate verification with remote PostgreSQL.</td>
+</tr>
+<tr>
+<td>POSTGRES_DB / POSTGRES_USER / POSTGRES_PASSWORD_FILE</td>
+<td>Database container initialization only. Keep the bootstrap administrator separate from the runtime role.</td>
+</tr>
+<tr>
+<td>RSSPARROW_DB_PASSWORD_FILE</td>
+<td>Application role password file mounted on database clients. Replacing a file alone does not rotate a PostgreSQL role.</td>
+</tr>
+<tr>
+<td>RSSPARROW_MAIL_KEY_FILE</td>
+<td>Persistent 32-byte binary key for protected settings. Back up with the database and restrict access.</td>
+</tr>
+</tbody></table></div>
+<h2 id="bootstrap">Bootstrap</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>RSSPARROW_FIRST_RUN</td>
+<td>Enable the local setup wizard on an unclaimed instance. Disabling it requires another provisioning route.</td>
+</tr>
+<tr>
+<td>RSSPARROW_SETUP_LOOPBACK</td>
+<td>Derived from the bind address. Only use the loopback exemption for genuinely local setup.</td>
+</tr>
+<tr>
+<td>RSSPARROW_SETUP_CODE / RSSPARROW_SETUP_CODE_FILE</td>
+<td>Operator proof for remote setup. Prefer the generated file.</td>
+</tr>
+<tr>
+<td>RSSPARROW_ADMIN_USER / RSSPARROW_ADMIN_USER_FILE</td>
+<td>Optional initial administrator login. Supply the matching password for unattended initialization.</td>
+</tr>
+<tr>
+<td>RSSPARROW_ADMIN_PASSWORD / RSSPARROW_ADMIN_PASSWORD_FILE</td>
+<td>Bootstrap only. Prefer a mounted file and remove bootstrap inputs after setup.</td>
+</tr>
+<tr>
+<td>RSSPARROW_GUEST_PASSWORD / RSSPARROW_GUEST_PASSWORD_FILE</td>
+<td>Disposable demo guest only. Use a separate database, project and credential volumes.</td>
+</tr>
+</tbody></table></div>
+<h2 id="identity-and-mail">Identity and mail</h2>
+<p>For source deployments add <a href="https://github.com/eichhorn/RSSparrow/blob/main/compose.oidc.yaml">the OIDC overlay</a> with <code>docker compose -f compose.yaml -f compose.oidc.yaml up -d --build</code>. Use the same file set for later commands. The standalone release can use the administration screens. Keep a working administrator session while testing.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>RSSPARROW_OIDC_ISSUER</td>
+<td>Exact discovery issuer. Callback is the browser origin plus /api/v1/oidc/callback.</td>
+</tr>
+<tr>
+<td>RSSPARROW_OIDC_CLIENT_ID / RSSPARROW_OIDC_SECRET_FILE</td>
+<td>Confidential client identifier and mounted client secret.</td>
+</tr>
+<tr>
+<td>RSSPARROW_OIDC_USER_GROUP / RSSPARROW_OIDC_ADMIN_GROUP</td>
+<td>Group claims for users and administrators. Overlay defaults to app-rssparrow-user and app-rssparrow-admin.</td>
+</tr>
+<tr>
+<td>RSSPARROW_OIDC_PROVISION</td>
+<td>true permits provisioning at sign-in in the overlay. Verify both group mappings.</td>
+</tr>
+<tr>
+<td>RSSPARROW_SMTP_HOST / RSSPARROW_SMTP_ENABLED</td>
+<td>A host selects environment-managed mail. Set enabled to true to send. Otherwise configure Mail delivery in Settings.</td>
+</tr>
+<tr>
+<td>RSSPARROW_SMTP_MODE / RSSPARROW_SMTP_PORT</td>
+<td>starttls with 587 by default. Use tls with the implicit TLS port from your provider.</td>
+</tr>
+<tr>
+<td>RSSPARROW_SMTP_FROM / RSSPARROW_SMTP_NAME / RSSPARROW_SMTP_REPLY</td>
+<td>Authorized sender address, display name (RSSparrow) and optional reply address.</td>
+</tr>
+<tr>
+<td>RSSPARROW_SMTP_USER / RSSPARROW_SMTP_PASSWORD_FILE</td>
+<td>Authentication user and matching password file. Mount the file before enabling credentials.</td>
+</tr>
+<tr>
+<td>RSSPARROW_SIGNUP_OPERATOR / RSSPARROW_SIGNUP_CONTACT</td>
+<td>Operator name and contact for the signup form.</td>
+</tr>
+<tr>
+<td>RSSPARROW_SIGNUP_NOTICE / RSSPARROW_SIGNUP_LEGAL / RSSPARROW_SIGNUP_PRIVACY</td>
+<td>Signup notice and links for this installation. Configure API environment explicitly.</td>
+</tr>
+</tbody></table></div>
+<h2 id="optional-services">Optional services</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>RSSPARROW_IMAP_OWNER</td>
+<td>Numeric account ID for the managed newsletter mailbox.</td>
+</tr>
+<tr>
+<td>RSSPARROW_IMAP_HOST / RSSPARROW_IMAP_PORT</td>
+<td>Mailbox server, normally TLS on 993.</td>
+</tr>
+<tr>
+<td>RSSPARROW_IMAP_USER / RSSPARROW_IMAP_PASSWORD_FILE</td>
+<td>Dedicated mailbox login and mounted password.</td>
+</tr>
+<tr>
+<td>RSSPARROW_IMAP_FOLDER</td>
+<td>Folder to import, defaults to INBOX. See <a href="https://github.com/eichhorn/RSSparrow/blob/main/compose.imap.yaml">IMAP overlay</a>.</td>
+</tr>
+<tr>
+<td>RSSPARROW_AI_LOCAL_URL</td>
+<td>Explicit local provider base URL. Leave empty unless required.</td>
+</tr>
+<tr>
+<td>RSSPARROW_AI_KEY_URL / RSSPARROW_AI_KEY_FILE</td>
+<td>Bind the key to one provider base URL. See <a href="https://github.com/eichhorn/RSSparrow/blob/main/compose.ai.yaml">AI overlay</a>.</td>
+</tr>
+</tbody></table></div>
+<h2 id="secret-storage-and-recovery">Secret storage and recovery</h2>
+<p>Quickstart creates app-auth, db-auth and api-auth volumes alongside pgdata. Preserve their names and back them up together. A source installation uses <code>sh scripts/init-secrets.sh</code> and host files under secrets/. Keep credentials out of Git, logs and support bundles. A file setting refers to a path inside the container. Mount only the needed file read-only on the consuming service.</p>
+<p>The <a href="https://github.com/eichhorn/RSSparrow/blob/main/compose.backup.yaml">backup overlay</a> adds a maintenance container, archives and a separate backup-key volume. Run it with the base source Compose file. Configure a schedule under Backups, request a backup and inspect the verification result. Keep an independent protected copy of the key and an off-host archive. Test a restore into an empty database. A database export does not include browser caches or Docker secrets.</p>
+<footer><a href="https://github.com/eichhorn/RSSparrow/blob/main/docs/configuration.md">View source ↗</a><a href="#">Back to top ↑</a></footer></article><aside><small>On this page</small><a href="#deployment-and-service">Deployment and service</a><a href="#bootstrap">Bootstrap</a><a href="#identity-and-mail">Identity and mail</a><a href="#optional-services">Optional services</a><a href="#secret-storage-and-recovery">Secret storage and recovery</a></aside></main></html>

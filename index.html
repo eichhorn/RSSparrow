@@ -1,0 +1,74 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Installation · RSSparrow Docs</title><link rel="icon" href="logo.svg"><link rel="stylesheet" href="guide.css?v=2"><script defer src="guide.js?v=2"></script><header><a href="index.html"><img src="logo.svg" alt="">RSSparrow <span>Docs</span></a><a href="https://rssparrow.app">Website ↗</a><a href="https://github.com/eichhorn/RSSparrow">GitHub ↗</a></header><main><nav><input type="search" aria-label="Filter guides" placeholder="Find a guide…"><small>Get started</small><a aria-current="page" href="index.html">Installation</a><a  href="first-run.html">First administrator</a><small>Reading</small><a  href="reader.html">Reader & settings</a><a  href="read-later.html">Instapaper</a><small>Operations</small><a  href="configuration.html">Configuration</a><a  href="releases.html">Release channels</a><a  href="architecture.html">Architecture</a><a  href="roadmap.html">Roadmap</a></nav><article><small>Web &amp; Feed Hub · v0.3.0</small><h1>Install RSSparrow</h1>
+<p>The web app and feed hub live on the same server. PostgreSQL holds your library, the worker refreshes subscriptions and the API serves the reader. Each browser has its own offline cache. Native iOS, macOS and Windows clients are planned.</p>
+<h2 id="choose-a-deployment">Choose a deployment</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Goal</th>
+<th>Start here</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Reproducible installation</td>
+<td>Download the signed-off release files below. The Compose file pins the image digest.</td>
+</tr>
+<tr>
+<td>Follow stable fixes manually</td>
+<td>Use <a href="https://github.com/eichhorn/RSSparrow/blob/main/deploy/quickstart/compose.yaml">rolling stable</a>. Pull and recreate when ready.</td>
+</tr>
+<tr>
+<td>Test a beta</td>
+<td>Use <a href="https://github.com/eichhorn/RSSparrow/blob/main/deploy/beta/compose.yaml">beta</a> after a beta has shipped, with separate storage.</td>
+</tr>
+<tr>
+<td>Build from source</td>
+<td>Check out the release tag. Follow <a href="first-run.html">First administrator</a> for automatic or host-managed secrets.</td>
+</tr>
+<tr>
+<td>Contribute or run a disposable guest instance</td>
+<td>Use a development revision and <a href="releases.html">release channels</a>.</td>
+</tr>
+</tbody></table></div>
+<h2 id="start-on-a-linux-server">Start on a Linux server</h2>
+<p>Use amd64 or arm64, Docker Engine, Compose 2.23.1 or later and an unused port 8080. Check that Docker can reach GHCR and Docker Hub. No GitHub account is required for public images.</p>
+<div class="snippet"><div class="toolbar"><span>BASH</span></div><pre><code><span style="color:#89D9FF">docker</span> <span style="color:#cebbff">compose</span> <span style="color:#cebbff">version</span>
+<span style="color:#89D9FF">mkdir</span> <span style="color:#E3F5FF">rssparrow</span><span style="color:#E3F5FF"> &amp;&amp; </span><span style="color:#89D9FF">cd</span> <span style="color:#E3F5FF">rssparrow</span>
+<span style="color:#FFE291">release</span><span style="color:#CEBBFF">=</span><span style="color:#98EDCC">https://github.com/eichhorn/RSSparrow/releases/download/v0.3.0</span>
+<span style="color:#CEBBFF">for</span> <span style="color:#FFE291">file</span> <span style="color:#CEBBFF">in</span> <span style="color:#98EDCC">compose.yaml</span> <span style="color:#98EDCC">image.txt</span> <span style="color:#98EDCC">SHA256SUMS</span><span style="color:#E3F5FF">; </span><span style="color:#CEBBFF">do</span>
+  <span style="color:#89D9FF">curl</span> <span style="color:#FFBD8E">-fSLO</span> <span style="color:#98EDCC">"</span><span style="color:#FFE291">$release</span><span style="color:#98EDCC">/</span><span style="color:#FFE291">$file</span><span style="color:#98EDCC">"</span> <span style="color:#CEBBFF">||</span> <span style="color:#89D9FF">exit</span> <span style="color:#FFE291">1</span>
+<span style="color:#CEBBFF">done</span>
+<span style="color:#89D9FF">sha256sum</span> <span style="color:#FFBD8E">-c</span> <span style="color:#E3F5FF">SHA256SUMS</span>
+</code></pre></div>
+<p>Continue only if both files pass. To use a public hostname, set the exact HTTPS origin in .env before startup. Keep the port on loopback when the reverse proxy runs on this host.</p>
+<div class="snippet"><div class="toolbar"><span>BASH</span></div><pre><code><span style="color:#89D9FF">docker</span> <span style="color:#cebbff">compose</span> <span style="color:#cebbff">config</span> <span style="color:#FFBD8E">-q</span>
+<span style="color:#89D9FF">docker</span> <span style="color:#cebbff">compose</span> <span style="color:#cebbff">run</span> <span style="color:#FFBD8E">--rm</span> <span style="color:#E3F5FF">init</span>
+<span style="color:#89D9FF">docker</span> <span style="color:#cebbff">compose</span> <span style="color:#cebbff">up</span> <span style="color:#FFBD8E">-d</span> <span style="color:#FFBD8E">--wait</span>
+<span style="color:#89D9FF">docker</span> <span style="color:#cebbff">compose</span> <span style="color:#cebbff">ps</span> <span style="color:#FFBD8E">-a</span>
+<span style="color:#89D9FF">curl</span> <span style="color:#FFBD8E">-fsS</span> <span style="color:#98edcc">http://127.0.0.1:8080/healthz</span>
+</code></pre></div>
+<p>Init generates credentials once. Migrate runs to completion. The database, API and worker stay running. The migration container exiting with status zero is expected.</p>
+<h2 id="claim-the-instance">Claim the instance</h2>
+<p>For local setup open <a href="http://127.0.0.1:8080">127.0.0.1:8080</a>. From a laptop you can forward the remote loopback port with <code>ssh -N -L 8080:127.0.0.1:8080 user@server</code>. If you configured an HTTPS origin, use that address instead. Restrict access until your administrator exists.</p>
+<p>If prompted, retrieve the setup code in a private terminal on the Docker host. Never put it in a ticket or URL.</p>
+<div class="snippet"><div class="toolbar"><span>BASH</span></div><pre><code><span style="color:#89D9FF">docker</span> <span style="color:#cebbff">compose</span> <span style="color:#cebbff">run</span> <span style="color:#FFBD8E">--rm</span> <span style="color:#FFBD8E">--no-deps</span> <span style="color:#FFBD8E">--entrypoint</span> <span style="color:#89d9ff">cat</span> <span style="color:#E3F5FF">init</span> <span style="color:#98edcc">/run/initial/setup_code</span>
+</code></pre></div>
+<p>Create your administrator. Test sign-in again in a separate window. Configure mail and recovery before enabling public registration. Add a feed and check its first refresh.</p>
+<h2 id="reverse-proxy">Reverse proxy</h2>
+<p>Terminate HTTPS on the proxy, preserve Host, forward the original scheme and strip untrusted forwarding headers. Keep PostgreSQL private. A proxy in a separate container cannot reach the host through its own loopback. Use a dedicated shared frontend network with the API or bind to an address restricted to the proxy. Register the exact login callback at the provider.</p>
+<h2 id="upgrade-without-losing-your-library">Upgrade without losing your library</h2>
+<p>Back up first. Keep your existing project name, custom mounts, environment and volumes. For a pinned installation, download the next release in a temporary directory, verify the checksums, compare the Compose files and merge your overrides. For a rolling installation, keep the same channel.</p>
+<div class="snippet"><div class="toolbar"><span>BASH</span></div><pre><code><span style="color:#89D9FF">docker</span> <span style="color:#cebbff">compose</span> <span style="color:#cebbff">pull</span>
+<span style="color:#89D9FF">docker</span> <span style="color:#cebbff">compose</span> <span style="color:#cebbff">up</span> <span style="color:#FFBD8E">-d</span> <span style="color:#FFBD8E">--wait</span>
+<span style="color:#89D9FF">docker</span> <span style="color:#cebbff">compose</span> <span style="color:#cebbff">ps</span> <span style="color:#FFBD8E">-a</span>
+<span style="color:#89D9FF">docker</span> <span style="color:#cebbff">compose</span> <span style="color:#cebbff">logs</span> <span style="color:#FFBD8E">--tail</span> <span style="color:#FFE291">60</span> <span style="color:#E3F5FF">api</span> <span style="color:#E3F5FF">worker</span>
+</code></pre></div>
+<p>Check login, feed refresh and saved items. If the schema changed, restore a compatible backup into an isolated project before switching traffic back. Never run down with the volumes flag on a library you want to keep.</p>
+<h2 id="troubleshooting">Troubleshooting</h2>
+<ul>
+<li><strong>Connection refused</strong> — Check the bind address, host port, project and API logs. Check migration status before restarting.</li>
+<li><strong>Setup keeps returning</strong> — Verify the project and database volume. Recreating a container should preserve the administrator.</li>
+<li><strong>No new stories</strong> — Check worker health, outbound DNS and Feed health. One publisher error does not imply a failed database.</li>
+<li><strong>Login loops</strong> — Compare the browser address, proxy Host header, origin and exact callback. Check the system clock.</li>
+<li><strong>Mail missing</strong> — Check TLS mode and domain verification. Test delivery to a controlled address before opening registration.</li>
+</ul>
+<footer><a href="https://github.com/eichhorn/RSSparrow/blob/main/docs/install.md">View source ↗</a><a href="#">Back to top ↑</a></footer></article><aside><small>On this page</small><a href="#choose-a-deployment">Choose a deployment</a><a href="#start-on-a-linux-server">Start on a Linux server</a><a href="#claim-the-instance">Claim the instance</a><a href="#reverse-proxy">Reverse proxy</a><a href="#upgrade-without-losing-your-library">Upgrade without losing your library</a><a href="#troubleshooting">Troubleshooting</a></aside></main></html>

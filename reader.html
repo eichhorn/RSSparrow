@@ -1,0 +1,61 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Reader & settings · RSSparrow Docs</title><link rel="icon" href="logo.svg"><link rel="stylesheet" href="guide.css?v=2"><script defer src="guide.js?v=2"></script><header><a href="index.html"><img src="logo.svg" alt="">RSSparrow <span>Docs</span></a><a href="https://rssparrow.app">Website ↗</a><a href="https://github.com/eichhorn/RSSparrow">GitHub ↗</a></header><main><nav><input type="search" aria-label="Filter guides" placeholder="Find a guide…"><small>Get started</small><a  href="index.html">Installation</a><a  href="first-run.html">First administrator</a><small>Reading</small><a aria-current="page" href="reader.html">Reader & settings</a><a  href="read-later.html">Instapaper</a><small>Operations</small><a  href="configuration.html">Configuration</a><a  href="releases.html">Release channels</a><a  href="architecture.html">Architecture</a><a  href="roadmap.html">Roadmap</a></nav><article><small>Web &amp; Feed Hub · v0.3.0</small><h1>Make the reader yours</h1>
+<p>Start with <strong>Add feed</strong>. Paste a site address to discover its feeds, browse Discover by interest or use Release Watch for GitHub releases. Check the source, choose a name and folder, then subscribe. For an existing library, import an OPML file in Settings instead.</p>
+<h2 id="daily-reading">Daily reading</h2>
+<ul>
+<li><strong>All articles</strong> collects your subscriptions. <strong>Unread</strong> narrows the queue. Opening a story displays it in the reader.</li>
+<li><strong>Starred</strong> is a collection of favorites. <strong>Read later</strong> is a queue of things to come back to. You can use both on one story.</li>
+<li><strong>Archive</strong> moves an article out of the active queue while keeping it available in the archive. Restore it to bring it back. Archiving is not a permanent backup.</li>
+<li>Drag a feed onto another folder or use <strong>Move to folder</strong>. Dropping on Unfiled removes its folder memberships. The subscription stays active.</li>
+</ul>
+<h2 id="general">General</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>How to use it</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Appearance</td>
+<td>Choose theme and typography. List quick actions expose shortcuts directly on article rows. Subtle animations smooth transitions. Administrators can change the instance name and icons under Branding.</td>
+</tr>
+<tr>
+<td>Reading</td>
+<td>Choose ordering and reading behavior. Use Read later locally or link a personal Instapaper account. Recently read lets you return to stories you opened.</td>
+</tr>
+<tr>
+<td>Regional</td>
+<td>Choose language and time preferences. Check the time zone before scheduling actions.</td>
+</tr>
+<tr>
+<td>Keyboard shortcuts</td>
+<td>Press ? to inspect bindings, edit a shortcut and press ? again to close. Avoid browser-reserved keys.</td>
+</tr>
+<tr>
+<td>Notifications</td>
+<td>Review the inbox, select events and test delivery. Browser push also needs permission on this device. Check quiet hours when troubleshooting.</td>
+</tr>
+<tr>
+<td>Offline reading</td>
+<td>Server precaching prepares stories centrally. Device copies let this browser read offline. Review cache size and clear local copies on shared devices. Browser storage limits still apply.</td>
+</tr>
+</tbody></table></div>
+<h2 id="sources">Sources</h2>
+<p>Open <strong>Subscriptions</strong>, select a feed and check <strong>Feed health</strong> for recent checks, errors and polling behavior. Test a stalled feed before changing its interval. Under <strong>Paywall &amp; subscription</strong>, choose whether to check article access. Detection cannot grant access to paid content.</p>
+<p><strong>Noise Control</strong> adjusts source priorities. <strong>Ad blocker</strong> filters article content. Begin with Standard and override a feed if important text disappears. <strong>Newsletters</strong> imports mail from a dedicated inbox. <strong>OPML</strong> moves subscription lists between readers. It does not back up accounts or article state.</p>
+<h2 id="tools">Tools</h2>
+<p><strong>Smart Rules</strong> automate incoming articles. For example, choose Title contains, enter Sponsored, then preview matches. Under Filing choose the exclusion action to hide matches. Check the preview for false positives before enabling it. Alternatively, star a match or request a notification.</p>
+<p><strong>Insights</strong> switches between reading activity and publishing volume. Read compares active reading time, stories and minutes by source. Published counts stories in your library by publication date. A prolific source may take little of your time.</p>
+<p><strong>Smart search</strong> controls indexing. <strong>Reading assistant</strong> controls language and summaries. Check the selected provider before sending article content to an external service. <strong>Article history</strong> controls how revisions are retained and compared.</p>
+<h2 id="account-and-devices">Account and devices</h2>
+<p>Use <strong>My account</strong> to check your profile and role. Under <strong>Security</strong>, register a passkey, review two-factor options and revoke sessions on lost devices. Store recovery codes separately. For <strong>External readers</strong>, use the displayed server endpoint, generated alias and a separate app password per client. Revoke that credential when retiring a device. <strong>My data</strong> covers personal data transfers.</p>
+<h2 id="administration">Administration</h2>
+<ol>
+<li><strong>Users</strong> manages roles and accounts. Use an accessible email address for recovery. Keep an administrator available while changing authentication.</li>
+<li><strong>Authentication</strong> groups sign-in policy, OpenID Connect and access logs. Test the callback in a private window before enforcing SSO. Review invitations and audit retention.</li>
+<li><strong>Mail delivery</strong> sets the sender, transport and credentials. Confirm receipt before relying on verification or password resets.</li>
+<li><strong>AI providers</strong> sets models, endpoints and limits for the assistant. Connecting a paid provider can incur charges.</li>
+<li><strong>Backups</strong> shows scheduling and recent runs when the maintenance service is configured. Test recovery independently.</li>
+</ol>
+<p>Open <strong>About</strong> for the installed version, channel, source and component licenses. Include version and channel in bug reports. Remove personal URLs and credentials from screenshots.</p>
+<footer><a href="https://github.com/eichhorn/RSSparrow/blob/main/docs/reader.md">View source ↗</a><a href="#">Back to top ↑</a></footer></article><aside><small>On this page</small><a href="#daily-reading">Daily reading</a><a href="#general">General</a><a href="#sources">Sources</a><a href="#tools">Tools</a><a href="#account-and-devices">Account and devices</a><a href="#administration">Administration</a></aside></main></html>

@@ -1,0 +1,82 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Instapaper · RSSparrow Docs</title><link rel="icon" href="logo.svg"><link rel="stylesheet" href="guide.css?v=2"><script defer src="guide.js?v=2"></script><header><a href="index.html"><img src="logo.svg" alt="">RSSparrow <span>Docs</span></a><a href="https://rssparrow.app">Website ↗</a><a href="https://github.com/eichhorn/RSSparrow">GitHub ↗</a></header><main><nav><input type="search" aria-label="Filter guides" placeholder="Find a guide…"><small>Get started</small><a  href="index.html">Installation</a><a  href="first-run.html">First administrator</a><small>Reading</small><a  href="reader.html">Reader & settings</a><a aria-current="page" href="read-later.html">Instapaper</a><small>Operations</small><a  href="configuration.html">Configuration</a><a  href="releases.html">Release channels</a><a  href="architecture.html">Architecture</a><a  href="roadmap.html">Roadmap</a></nav><article><small>Web &amp; Feed Hub · v0.3.0</small><h1>Read later</h1>
+<p>Use the bookmark button or the default <strong>Z</strong> shortcut to move a story out of the active list. Click the bookmark again to remove it from Read later. A star remains independent. Use <strong>Article actions → Read later until</strong> for an optional return date in the reader&#39;s time zone. The calendar can also mark the story unread on return. <strong>Edit return date → Clear date</strong> keeps it saved without a deadline.</p>
+<p>The API accepts <code>later</code> for an undated save, <code>snooze</code> with a local date and zone for a scheduled save, and <code>restore</code> to remove it. The list also accepts the previous <code>snoozed</code> filter. Existing reminders, shortcuts and clock preferences still work. Both kinds share one filing state. A null PostgreSQL wake time means no reminder, a finite timestamp schedules a return, and positive infinity keeps the item saved until a manual action. JSON uses a boolean <code>later</code> with a nullable finite <code>wake</code>. Undo and portable transfers preserve both states. Older previews cannot render infinite timestamps. Use a matching backup for a downgrade.</p>
+<h2 id="optional-instapaper-connection">Optional Instapaper connection</h2>
+<p>Read later works without an Instapaper account, a provider connection or application registration. Existing articles stay in RSSparrow when you connect or disconnect.</p>
+<p>An administrator registers one OAuth application per self-hosted installation. Each reader decides whether to connect their personal account. Your browser returns directly to your installation, which exchanges the authorization code with Instapaper. This flow uses no central RSSparrow service.</p>
+<h3 id="choose-who-can-connect">Choose who can connect</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Intended use</th>
+<th>Instapaper requirements</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Test with the account that registers the application</td>
+<td>New applications start in <strong>Owner Only</strong> mode. Instapaper accepts local callback addresses in this mode. For a test on the same machine, use the reader&#39;s loopback address.</td>
+</tr>
+<tr>
+<td>Let other Instapaper accounts connect</td>
+<td>Every registered callback must use HTTPS and a fully qualified public domain name. Remove local and IP callbacks before submitting the application for human review. Only the developer account can connect until Instapaper approves the application.</td>
+</tr>
+</tbody></table></div>
+<p>Keep a separate Owner Only application for local development if you need both modes. The Instapaper application owner and the RSSparrow administrator can be different people.</p>
+<h3 id="register-the-application-as-an-administrator">Register the application as an administrator</h3>
+<ol>
+<li>Open RSSparrow at the address people will use. Go to <strong>Settings → Reading → Instapaper</strong> and open the setup guide. Copy the full callback URI shown for this address.</li>
+<li>Open <a href="https://www.instapaper.com/developers/applications/create">Instapaper application registration</a> and sign in with the Instapaper account that will own the application. If you already have an application for this installation, edit it instead.</li>
+<li>Enter the callback URI exactly as copied. Include the scheme, host, port if present, and full path. The path ends in <code>/api/v1/instapaper/callback</code>. For a mounted reader, the mount comes before that suffix. Register each additional reader address on its own line. The OpenID Connect callback for reader sign-in serves a different purpose.</li>
+<li>Save the registration. Store the client secret securely when Instapaper shows it. It is displayed only once. The Consumer Key supplies the client ID and the Consumer Secret supplies the client secret.</li>
+<li>Return to RSSparrow, enter both values in the guide and save the application. The instance is ready for a personal connection. The first successful authorization verifies these credentials.</li>
+</ol>
+<p>The supplied Compose stacks provide the encryption key through <code>RSSPARROW_MAIL_KEY_FILE</code>. Keep that key safe when restoring or moving the instance. Keep client secrets out of images, repositories and Compose files. Exclude callback queries, tokens, form bodies and authorization headers from logs.</p>
+<h3 id="connect-a-personal-account">Connect a personal account</h3>
+<p>Choose <strong>Settings → Reading → Instapaper → Connect</strong>. Sign in at Instapaper, review the access request and approve it. Return to RSSparrow in the same browser session within ten minutes. Check the displayed username. Choose <strong>Disconnect</strong> to stop future sends. A request already in progress may still complete.</p>
+<h3 id="what-syncs">What syncs</h3>
+<p>A personal connection imports existing bookmarks, including those in folders. Open <strong>Read later</strong> for active ones and <strong>Archive</strong> for archived ones. RSSparrow reuses matching stories and stores the title, link, description, author and date for new ones. Private uploads use an Instapaper reader link. This is bookmark sync. It does not mirror private full text, folders, highlights, tags, likes or reading progress.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Save in Instapaper</td>
+<td>The next sync adds the story to Read later.</td>
+</tr>
+<tr>
+<td>Manually save in RSSparrow, with or without a reminder</td>
+<td>The local save and queue entry commit together. Eligible links are sent directly by this installation.</td>
+</tr>
+<tr>
+<td>Archive or remove a linked story from Read later</td>
+<td>The remote bookmark moves to Archive. There is no permanent delete request.</td>
+</tr>
+<tr>
+<td>Restore a linked bookmark from Archive</td>
+<td>It returns to the reading list.</td>
+</tr>
+<tr>
+<td>Delete at Instapaper</td>
+<td>RSSparrow unlinks the remote ID and retains an active saved copy in Archive.</td>
+</tr>
+<tr>
+<td>Edit a reminder, let it expire, star or mark read</td>
+<td>These actions stay local. Automatic feed rules do not send new links.</td>
+</tr>
+</tbody></table></div>
+<p><strong>Settings → Reading → Instapaper</strong> shows the last successful sync, linked items, pending work and local-only links. The first import starts automatically for existing connections after upgrade. New saves wake the queue within seconds. The regular poll runs every 15 minutes. Use <strong>Sync now</strong> to request an earlier refresh. Check the one-time option to include eligible links saved locally before connecting. It is unchecked by default. Local-only items are not uploaded just because you connect.</p>
+<p>A failed request leaves local articles in place. Retries back off and API rate limits pause work for at least 15 minutes. If a link is sensitive or rejected, it stays local. Known marketing parameters and fragments are stripped. Ordinary parameters such as an article ID are retained. The server checks DNS before sending. A public URL can still contain personal information. Read later sends the URL only. No account password or personal token is required in the setup wizard.</p>
+<p>Disconnecting stops future sync and drops the queue and bookmark mappings. A request already in flight can finish. Articles remain local. Reconnecting imports the linked library again. Back up the database before upgrading. An older image must use a matching pre-upgrade database.</p>
+<h3 id="manage-an-existing-installation">Manage an existing installation</h3>
+<ul>
+<li><strong>Upgrade from v0.3.0.6.</strong> If the first import appeared empty, leave the account connected. The upgrade automatically checks Home, Archive and each folder again, then catches up on recent changes. Check the sync status under <strong>Settings → Reading → Instapaper</strong>.</li>
+<li><strong>Connection expired.</strong> Start again in the same browser session. Starting a new connection replaces any earlier pending attempt for that user.</li>
+<li><strong>Callback rejected.</strong> Compare the registered URI with the one displayed at the exact reader address used to connect. Check the scheme, hostname, port, mount and trailing slash.</li>
+<li><strong>Change applications.</strong> Check the number of connected accounts before removing the application. Removal disconnects every linked account on the installation. Register the replacement and have each reader reconnect. Revoke retired grants at Instapaper.</li>
+<li><strong>Upgrade from v0.3.0.3.</strong> If the optional token overlay was enabled, remove <code>compose.instapaper.yaml</code> from your deployment command and the old reader and token settings from your environment. Recreate the API without that mount. Revoke the old personal token at Instapaper. A legacy preference cannot authorize a new connection.</li>
+</ul>
+<p>See <a href="https://www.instapaper.com/developers/overview/authentication">Instapaper authentication</a> and the <a href="https://www.instapaper.com/developers/">v2 API</a>.</p>
+<footer><a href="https://github.com/eichhorn/RSSparrow/blob/main/docs/read-later.md">View source ↗</a><a href="#">Back to top ↑</a></footer></article><aside><small>On this page</small><a href="#optional-instapaper-connection">Optional Instapaper connection</a></aside></main></html>
