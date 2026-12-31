@@ -1,0 +1,334 @@
+/* Each group is one navigation stop, with its own local page selector. */
+.settings .settingsNav .aboutGroup {
+ margin-bottom:0;
+ padding-top:12px;
+ border-top:1px solid var(--line);
+}
+.settingsContent .settingsParts {
+ display:flex;
+ flex-wrap:wrap;
+ align-items:stretch;
+ gap:3px;
+ padding:3px;
+ margin:0 0 18px;
+ border-radius:10px;
+ background:var(--nav);
+}
+.settingsContent .settingsParts button {
+ flex:1 1 auto;
+ border:0;
+ padding:8px 10px;
+ min-height:36px;
+ font-size:13px;
+ line-height:1.35;
+ font-weight:550;
+ overflow-wrap:normal;
+}
+.settingsContent .settingsParts [aria-current=page] {
+ background:var(--bg);
+ color:var(--blue);
+ box-shadow:0 1px 3px #0001,0 0 0 1px var(--line);
+}
+.settingsContent .settingsParts button:focus-visible {
+ outline:2px solid var(--blue);
+ outline-offset:-2px;
+}
+
+/* Place the range thumb's centre above the centre of each label.
+   The 26px thumb travels the full width of three of the four label columns. */
+#ad74 .scale74 {
+ display:block;
+ margin:0;
+ width:100%;
+ container-type:inline-size;
+}
+#ad74 #level73 {
+ width:calc(75% + 26px);
+ margin-inline:auto;
+ max-width:100%;
+}
+#ad74 .ticks74 {
+ display:grid;
+ grid-template-columns:repeat(4,minmax(0,1fr));
+ gap:0;
+ margin:0;
+}
+#ad74 .ticks74 button {
+ width:100%;
+ white-space:nowrap;
+ overflow-wrap:normal;
+ word-break:normal;
+ font-size:clamp(11px,4.35cqi,13px);
+ line-height:1.25;
+}
+#ad74 .hint73, #ad74 .hint73 > div:not([hidden]), #lists73 .hint73 {
+ display:block;
+ font-size:13px;
+}
+#ad74 .hint73 > div:not([hidden]) { margin:0 }
+#ad74 .hint73 > div[hidden], #ad74 .hint73 > div:empty { display:none }
+#ad74 .ticks74 button:not(:disabled):hover { background:var(--hover) }
+@media(pointer:coarse) {
+ #ad74 .ticks74 button, .settingsContent .settingsParts button { min-height:44px }
+}
+
+/* Audit rows are vertically stacked and remain readable with long account IDs. */
+.settingsContent #filter43 { width:100% }
+.settingsContent #events43 {
+ display:block;
+ margin:10px 0 0;
+ padding:0;
+ list-style:none;
+ line-height:1.45;
+ font-size:13px;
+}
+#events43 li {
+ display:grid;
+ align-items:baseline;
+ grid-template-columns:minmax(0,1fr) max-content;
+ gap:3px 12px;
+ border-bottom:1px solid var(--line);
+ padding:12px 0;
+}
+#events43 b { font-weight:550; overflow-wrap:anywhere }
+#events43 .auditDetail {
+ grid-column:1/-1;
+ color:var(--muted);
+ font-variant-numeric:tabular-nums;
+ overflow-wrap:anywhere;
+}
+#events43 time { white-space:normal; overflow-wrap:normal }
+#events43 .auditResult { font-size:12px; font-weight:550 }
+#events43 .auditResult:not(.failed) { color:var(--muted) }
+@media (max-width:480px) {
+ .settingsContent .settingsParts button { flex-basis:100% }
+ #events43 li { grid-template-columns:minmax(0,1fr) }
+ #events43 .auditResult { grid-row:1 }
+}
+
+.authPage .projectLegal{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 15px;margin-top:18px}
+.authPage .projectLegal a{display:inline;width:auto;padding:0;margin:0;color:var(--muted);font-size:13px;text-decoration:underline;text-underline-offset:3px}
+.authPage .projectLegal a:hover{color:var(--blue)}
+.projectInfo .credits p,.projectInfo>p{line-height:1.55;overflow-wrap:anywhere}
+
+/* Settings sections are not the reader's list pane. */
+.settingsContent :is(.regionPreview,#history30,#history30 section,#progress30,#plan57,#batches57,#digestTime57,#quietTime57) {
+ border-inline-end:0;
+ background:transparent;
+}
+.settingsContent .options label:has(>input[type=range]) {
+ display:grid;
+ grid-template-columns:minmax(0,1fr) minmax(100px,45%) 4ch;
+ gap:8px 12px;
+ overflow-wrap:anywhere;
+}
+.settingsContent .options input[type=range] { width:100%; min-width:0; margin:0 }
+.settingsContent .options output { width:auto; text-align:end }
+@media(max-width:720px) {
+ .settingsContent .keyField { max-width:100% }
+}
+@media(max-width:520px) {
+ .settingsContent .options label:has(>input[type=range]) { grid-template-columns:minmax(0,1fr) 4ch }
+ .settingsContent .options input[type=range] { grid-column:1; grid-row:2 }
+ .settingsContent .options output { grid-column:2; grid-row:2 }
+ .settingsContent label.settingRow:has(>select):not(.regionalField) {
+  flex-direction:column;
+  align-items:stretch;
+  gap:6px;
+ }
+ .settingsContent label.settingRow>select { width:100% }
+}
+
+/* Read later remains local even when the optional connection is unavailable. */
+.settingsContent #instapaper {
+ display:block;
+ padding:0 0 16px;
+ margin-bottom:8px;
+ border:0;
+ border-bottom:1px solid var(--line);
+ background:transparent;
+ overflow-wrap:anywhere;
+}
+#instapaper:focus { outline:none }
+#instapaper .ipTitle,#instapaper .ipCopy {
+ display:flex;
+ gap:10px;
+ align-items:center;
+ margin:0;
+ flex-wrap:wrap;
+}
+#instapaper .ipTitle>svg { flex:none; color:var(--blue) }
+#instapaper .ipTitle>span { flex:1 1 9rem; min-width:0 }
+#instapaper .ipTitle small { margin:3px 0 0; line-height:1.45 }
+#instapaper .ipSyncPanel {
+ display:block;
+ min-width:0;
+ padding:12px 14px;
+ margin:12px 0 8px;
+ background:var(--nav);
+ border:1px solid var(--line);
+ border-radius:12px;
+}
+#instapaper .ipSyncRow { display:flex; flex-wrap:wrap; gap:10px; margin:0 }
+#ipSyncProgress { flex:1 1 14rem; min-width:0; line-height:1.45; font-variant-numeric:tabular-nums }
+#ipSyncProgress strong { font-size:13px; font-weight:550 }
+#ipSyncProgress small { margin:3px 0 0; font-size:13px }
+#instapaper #ipSync:disabled { opacity:.8 }
+#instapaper label.ipInclude {
+ display:flex;
+ align-items:flex-start;
+ justify-content:flex-start;
+ gap:9px;
+ margin:10px 0 0;
+ padding-top:10px;
+ border-top:1px solid var(--line);
+ line-height:1.45;
+ cursor:pointer;
+}
+#instapaper #ipIncludeLocal { flex:none; margin:1px 0 0; width:17px; height:17px; padding:0; accent-color:var(--blue) }
+#instapaper button { flex:none; padding-inline:14px; max-width:100%; white-space:normal }
+#instapaper p { margin:8px 0; line-height:1.5 }
+#instapaper p:last-child { margin-bottom:0 }
+#instapaper p:empty { display:none }
+#instapaper summary,#instapaper a,#instapaper .ipFeedback:not(.failed) { color:var(--blue) }
+#instapaper summary { font-size:13px; font-weight:550; padding:6px 0; cursor:pointer }
+#instapaper details[open] { padding-bottom:6px }
+#instapaper label { display:block; margin:12px 0 6px; font-size:13px }
+#instapaper input { display:block; width:100%; min-width:0; margin-top:5px }
+#instapaper .ipCopy input { flex:1 1 10rem; margin:0; font-size:13px }
+#instapaper [type=submit] { margin-top:14px }
+@media (max-width:480px) {
+ #instapaper .ipTitle button,#instapaper #ipSync { width:100% }
+ #instapaper :is(summary,button) { min-height:44px }
+ #instapaper summary { padding-block:12px }
+}
+
+/* Contain the optional setup guide inside Reading on narrow screens. */
+#instapaper .ipGuide {
+ display:block;
+ min-width:0;
+ background:var(--nav);
+ border:1px solid var(--line);
+ border-radius:12px;
+ margin-top:6px;
+ padding:clamp(12px,3vw,20px);
+}
+#instapaper #ipRegister:not([hidden]) { display:block; margin:0; min-width:0 }
+#instapaper .ipGuide [hidden] { display:none }
+#instapaper .ipGuide form { margin:0; padding:0; border:0 }
+#instapaper .ipGuide form:not([hidden]) { display:block }
+#instapaper .ipGuide input { box-sizing:border-box; background:var(--bg); min-height:38px }
+#instapaper .ipStep { display:grid; align-items:start; gap:4px; margin:0 0 12px }
+#instapaper .ipStep span { color:var(--blue); font-size:12px; font-weight:600 }
+#instapaper .ipStep strong { font-size:16px; line-height:1.35 }
+#instapaper .ipActions { display:flex; flex-wrap:wrap; gap:8px; margin:14px 0 0; justify-content:flex-end }
+#instapaper .ipActions button { margin:0; width:auto; overflow-wrap:normal }
+#instapaper .ipCopy button { width:auto }
+#instapaper .ipReview { padding-top:4px }
+#instapaper a { font-size:14px; font-weight:550; text-decoration:underline; text-underline-offset:3px }
+#instapaper .ipCopied { color:var(--blue); font-size:13px }
+#instapaper :is(button,a,summary,input):focus-visible { outline:2px solid var(--blue); outline-offset:2px }
+
+@media (max-width:480px) {
+ #instapaper .ipCopy button,#instapaper .ipActions button { flex:1 1 auto }
+ #instapaper .ipCopy input { flex-basis:100% }
+}
+
+/* Nested subscription views live inside the settings dialog. */
+dialog #health28,dialog #accessForm{display:block;width:100%;min-width:0;margin:0;container-type:inline-size}
+dialog #health28 .healthHeading,dialog #health28 .healthButtons,dialog #accessForm .accessActions{
+ display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:16px 0;height:auto;padding:0;background:none;border:0
+}
+#health28 .healthHeading strong{flex:1 1 10rem;font-size:16px}
+#health28 .healthHeading>span{white-space:nowrap}
+#health28 .tabs{gap:4px;padding:4px;background:var(--nav);border-radius:11px;width:100%}
+#health28 .tabs button{padding:8px 2px;min-width:0;border:0;line-height:1.3}
+#health28 .tabs .selected{background:var(--active);color:var(--blue);font-weight:600}
+#health28 .healthStats{display:grid;align-items:stretch;gap:10px;margin:18px 0}
+#health28 .healthStats>div{display:block;margin:0;padding:14px;background:var(--nav);border-radius:12px}
+#health28 .healthStats strong{display:block;margin-top:6px;line-height:1.3}
+#health28 .healthBars{display:flex;align-items:stretch;gap:0;margin:6px 0 16px}
+#health28 .healthBars>span{min-width:0;flex:1 1 0;border-right:1px solid var(--list)}
+#health28 .healthRow{display:grid;grid-template-columns:2fr 3fr;gap:12px;margin:0;line-height:1.45}
+#health28 .healthRow span:last-child{text-align:right}
+#health28 .settingRow{gap:14px;margin:10px 0}
+#health28 .healthButtons button,#health28 .healthHeading button,#accessForm .accessActions button{width:auto;margin:0;min-height:40px;padding:8px 14px}
+#accessForm>strong{display:block;font-size:16px;margin-bottom:12px}
+#accessForm>label{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#accessForm #accessMode{max-width:100%;min-width:0}
+#accessForm #subscriberOptions:not([hidden]){display:block;margin:20px 0;padding:16px;background:var(--nav);border-radius:12px}
+#accessForm #subscriberURL{display:block;width:100%;margin-top:8px}
+dialog #accessForm .accessActions{justify-content:space-between;padding-top:16px;border-top:1px solid var(--line);margin-top:24px}
+#accessForm .accessActions .primary{background:var(--blue);color:var(--bg);font-weight:600;min-width:6em}
+@container(max-width:440px){
+ #health28 .healthStats{grid-template-columns:1fr;gap:4px}
+ #health28 .healthStats>div{display:flex;justify-content:space-between;align-items:center;padding:10px}
+ #health28 .healthStats strong{margin:0}
+ #health28 .healthRow{grid-template-columns:1fr;gap:2px}
+ #health28 .healthRow span:last-child{text-align:left}
+ #health28 .tabs button{font-size:12px}
+ #accessForm #accessMode{width:100%}
+}
+dialog .options .optionHelp{display:block;font-size:13px;font-weight:400;line-height:1.45;color:var(--muted);max-width:60ch;margin:4px 12px 0 0;white-space:normal}
+dialog #cacheLimit{width:7em;max-width:35%;text-align:right}
+#signin:not([hidden]){width:min(420px,calc(100% - 28px));padding:clamp(20px,5vw,34px);max-height:calc(100dvh - 106px);margin:0 auto;border-radius:20px;box-shadow:0 16px 56px #0000000d}
+body:has(#signin:not([hidden])):not(:has(#guide25:not([hidden]))){display:grid;align-items:center;min-height:100dvh;background:var(--nav)}
+#signin .authBrand{justify-content:center;margin:0 0 26px}
+#signin .authBrand h1{font-size:23px;letter-spacing:-.04em}
+#signin form:not([hidden]),#signin #join25:not([hidden]){display:grid;gap:12px}
+#signin form label{margin:0;font-size:14px;font-weight:500;line-height:1.45}
+#signin form input{border:1px solid var(--line);border-radius:10px;height:44px;padding:10px 12px;color:var(--fg);font-size:16px}
+#signin form button:not([hidden]),#signin a[href*="/oidc/start"]:not([hidden]){
+ display:flex;align-items:center;justify-content:center;gap:10px;min-height:44px;margin:0;padding:10px 12px;
+ font-size:15px;font-weight:550;line-height:1.4;border-radius:10px;background:var(--bg);color:var(--fg);border:1px solid var(--line);text-decoration:none
+}
+#signin>a:not([hidden]){margin-top:12px}
+#signin :is(button,a) svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#signin form button.selected:not([hidden]),#signin #local25[hidden]~a:not([hidden]){background:var(--blue);color:var(--bg)}
+#signin form button#enter25{margin-top:6px}
+#signin :is(button,a):hover{filter:brightness(.93);border-color:var(--blue)}
+#signin :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+
+#signin #loginError25:empty{display:none}
+#signin #joinHead25>*{margin:0 0 5px}
+#signin #joinHead25 small{color:var(--muted)}
+
+#signin #login-form button:not(#enter25):not(#key25){background:transparent;color:var(--blue);border-color:transparent;min-height:32px;padding:4px 8px;font-size:14px}
+#signin #login-form #signup25{margin-top:4px}
+
+.authPage{display:none}
+body:not(:has(#guide25:not([hidden]))) .authPage:has(>#signin:not([hidden])){
+ display:block;width:100%;min-width:0;padding:16px 0
+}
+.authPage .projectLegal{margin:18px auto 0;padding:0 12px;line-height:1.55}
+.authPage .projectLegal a:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+@media(max-height:520px){
+ body:has(#signin:not([hidden])){overflow:auto}
+ .authPage #signin:not([hidden]){max-height:none}
+}
+
+.providerMark,#sample310 svg {width:20px;height:20px;object-fit:contain;flex:none}
+.brandPreview,.cache310,#sample310 {display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.brandPreview,.cache310 {justify-content:space-between;margin:16px 0}
+#sample310 svg {fill:none;stroke:currentColor;stroke-width:1.75}
+.noticeSample,#excludeHelp {padding:12px 14px;border-radius:10px;background:rgba(58,143,225,.12);margin:12px 0}
+header [data-do=saveLater][aria-pressed=true] svg {fill:currentColor}
+@media (prefers-color-scheme:dark){.providerMark{background:white;border-radius:4px;padding:2px}}
+@media(max-width:420px){main header button[data-do]{padding-inline:3px;min-width:28px}}
+
+.providerMark[src$="idp-cas.png"]{background:#23445d;width:34px;padding:2px;border-radius:4px}
+#ruleEditor [hidden]{display:none!important}
+
+#signin input.code312{font:600 24px/1.2 ui-monospace,monospace;text-align:center;letter-spacing:.25em;padding-inline:0}
+.warning312{font-size:14px;line-height:1.55;border-radius:10px;padding:12px 16px;background:color-mix(in srgb,#ed9b21 14%,transparent);border-inline-start:4px solid #d88a14}
+
+.releaseBadge{display:inline-block;flex:none;border-radius:6px;padding:3px 6px;background:var(--active);color:var(--blue);font:600 11px/1.3 system-ui;text-transform:uppercase;letter-spacing:.04em}
+.projectInfo .projectTitle strong{padding:0;margin:0;font-size:21px}
+.projectInfo .resourceLinks,.projectInfo .projectLinks{display:flex;flex-flow:row wrap;gap:12px 20px;align-items:center}
+.projectInfo .credits{display:block;margin:24px 0}
+.projectInfo .credits summary{cursor:pointer;font-weight:600}
+.projectInfo .credits table{border-collapse:collapse;table-layout:fixed;width:100%;margin-top:14px;font-size:14px}
+.projectInfo .credits :is(td,th){padding:10px 6px 10px 0;border-bottom:1px solid var(--line);text-align:left;overflow-wrap:anywhere}
+.projectInfo .credits tbody th{font-weight:400}
+.projectInfo .projectLegalLinks{padding-top:16px;border-top:1px solid var(--line);font-size:14px}
+.projectInfo .projectLegalLinks a{color:var(--muted)}

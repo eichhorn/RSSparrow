@@ -1,0 +1,11 @@
+.env
+.env.*
+secrets/
+var/
+*.opml
+*.dump
+*.tar*
+*.zip
+.DS_Store
+/rssparrow
+/bootstrap/

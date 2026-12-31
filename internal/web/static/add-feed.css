@@ -1,0 +1,32 @@
+/* All three entry paths share the regular subscription review form. */
+.manager :is(.feedPicker, .feedPickerCancel, #editFeed, #reset59)[hidden]{display:none}
+.manager .feedSources{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1fr) minmax(0,1.2fr);gap:3px;padding:4px;background:var(--nav);border:1px solid var(--line);border-radius:11px;margin-bottom:16px}
+.manager .feedSources button{border:0;padding:5px 2px;font-size:13px;font-weight:550;min-height:36px}
+.manager .feedSources button[aria-pressed=true]{background:var(--bg);color:var(--blue);box-shadow:0 1px 3px #0001}
+.manager .feedPicker,.manager .feedPicker section{border-right:0;background:transparent}
+.manager .feedPicker{display:block;min-width:0;font-size:14px;line-height:1.45}
+.manager .feedPicker p{margin:12px 0}
+.manager .feedTopics{display:flex;flex-flow:row wrap;gap:6px;margin-block:0 14px}
+.manager .feedTopics button{width:auto;max-width:100%;margin:0;border-radius:20px;min-height:34px;padding:5px 11px;font-size:13px;flex:none}
+.manager .feedTopics button[aria-pressed=true]{color:var(--blue);background:var(--active);border-color:currentColor;font-weight:600}
+.manager #sites48,.manager #releaseResults{display:block;overflow:auto;max-height:42dvh;overscroll-behavior:contain;color:var(--muted);font-size:13px;margin:0}
+.manager #sites48 h3{margin:18px 0 6px;color:var(--muted);font-size:12px;letter-spacing:.07em;text-transform:uppercase}
+.manager #sites48>section:first-child h3{margin-top:5px}
+.manager .feedSourceRow{display:grid;grid-template-columns:minmax(0,1fr) 40px;align-items:center;border-bottom:1px solid var(--line)}
+.manager .feedSourceRow button{border:0;gap:0}
+.manager .feedSourceRow button[data-domain]{display:grid;grid-template-columns:1fr;justify-items:start;text-align:start;padding:9px 5px;font-weight:550;color:var(--fg);overflow-wrap:anywhere;white-space:normal}
+.manager .feedSourceRow button:last-child{padding:0;width:40px;height:40px;color:var(--muted);font-size:19px}
+.manager #reset59{border:0;font-size:13px;color:var(--blue);margin:0 0 6px;padding:3px 4px}
+.manager #releaseSearch{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:stretch}
+.manager #releaseSearch button{background:var(--active);font-weight:550}
+.manager #releaseResults button{justify-content:space-between;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);white-space:normal;overflow-wrap:anywhere;min-height:48px;padding-inline:5px}
+.manager #releaseResults strong{font-weight:550;color:var(--fg);min-width:0}
+.manager #releaseResults small{flex:none;color:var(--blue);margin:0;white-space:nowrap;font-variant-numeric:tabular-nums}
+.manager .feedPickerCancel{margin:16px 0 0 auto;padding-inline:16px}
+@media(max-width:520px){
+ .manager .feedSources button{font-size:12px;min-height:40px}
+ .manager .feedTopics button{min-height:38px}
+ .manager #releaseSearch{grid-template-columns:minmax(0,1fr) auto}
+ .manager #releaseProvider{grid-column:1/-1;width:100%}
+ .manager #releaseResults button{display:grid;grid-template-columns:minmax(0,1fr);justify-items:start;gap:3px}
+}

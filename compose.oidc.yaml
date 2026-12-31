@@ -1,0 +1,15 @@
+services:
+  api:
+    environment:
+      RSSPARROW_OIDC_ISSUER: ${RSSPARROW_OIDC_ISSUER:?Set the exact Authentik issuer URL}
+      RSSPARROW_OIDC_CLIENT_ID: ${RSSPARROW_OIDC_CLIENT_ID:?Set the client ID}
+      RSSPARROW_OIDC_SECRET_FILE: /run/secrets/oidc_client
+      RSSPARROW_OIDC_ADMIN_GROUP: ${RSSPARROW_OIDC_ADMIN_GROUP:-app-rssparrow-admin}
+      RSSPARROW_OIDC_USER_GROUP: ${RSSPARROW_OIDC_USER_GROUP:-app-rssparrow-user}
+      RSSPARROW_OIDC_PROVISION: ${RSSPARROW_OIDC_PROVISION:-true}
+    secrets:
+      - oidc_client
+
+secrets:
+  oidc_client:
+    file: ./secrets/oidc_client

@@ -1,0 +1,1 @@
+Read AGENTS.md first. Run sh scripts/check.sh and add regression coverage. Review authorization, user isolation, migration safety, offline state and translations. Do not trigger publishing, contact live services or use deployment credentials. Flag changes to channel guards for human review.

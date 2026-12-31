@@ -1,0 +1,109 @@
+name: rssparrow
+
+x-app: &app
+  image: ${RSSPARROW_IMAGE:-rssparrow:local}
+  build: .
+  read_only: true
+  restart: unless-stopped
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  environment: &runtime
+    PGHOST: db
+    PGPORT: "5432"
+    PGDATABASE: rssparrow
+    PGUSER: rssparrow
+    PGSSLMODE: disable
+    RSSPARROW_DB_PASSWORD_FILE: /run/secrets/app_password
+    RSSPARROW_PRECACHE_DEFAULT: "${RSSPARROW_PRECACHE_DEFAULT:-true}"
+    RSSPARROW_OFFLINE_DEFAULT: "${RSSPARROW_OFFLINE_DEFAULT:-true}"
+    RSSPARROW_ORIGIN: ${RSSPARROW_ORIGIN:-http://127.0.0.1:8080}
+    RSSPARROW_WORKERS: ${RSSPARROW_WORKERS:-3}
+  secrets: [app_password]
+  depends_on:
+    db:
+      condition: service_healthy
+    migrate:
+      condition: service_completed_successfully
+  networks: [backend]
+
+services:
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: rssparrow
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets: [db_password, app_password]
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - ./scripts/init-db.sh:/docker-entrypoint-initdb.d/10-rssparrow.sh:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "rssparrow"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+    networks: [backend]
+
+  migrate:
+    <<: *app
+    command: ["migrate"]
+    restart: "no"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    <<: *app
+    environment:
+      <<: *runtime
+      RSSPARROW_AI_LOCAL_URL: "${RSSPARROW_AI_LOCAL_URL:-}"
+      RSSPARROW_MAIL_KEY_FILE: /run/secrets/mail_key
+      RSSPARROW_FIRST_RUN: "${RSSPARROW_FIRST_RUN:-true}"
+      RSSPARROW_SETUP_LOOPBACK: "${RSSPARROW_BIND:-127.0.0.1}"
+      RSSPARROW_SETUP_CODE_FILE: /run/secrets/setup_code
+      RSSPARROW_SMTP_ENABLED: "${RSSPARROW_SMTP_ENABLED:-false}"
+      RSSPARROW_SMTP_HOST: "${RSSPARROW_SMTP_HOST:-}"
+      RSSPARROW_SMTP_MODE: "${RSSPARROW_SMTP_MODE:-starttls}"
+      RSSPARROW_SMTP_PORT: "${RSSPARROW_SMTP_PORT:-587}"
+      RSSPARROW_SMTP_NAME: "${RSSPARROW_SMTP_NAME:-RSSparrow}"
+      RSSPARROW_SMTP_FROM: "${RSSPARROW_SMTP_FROM:-}"
+      RSSPARROW_SMTP_REPLY: "${RSSPARROW_SMTP_REPLY:-}"
+      RSSPARROW_SMTP_USER: "${RSSPARROW_SMTP_USER:-}"
+      RSSPARROW_SMTP_PASSWORD_FILE: /run/secrets/smtp_password
+    secrets: [app_password, mail_key, smtp_password, setup_code]
+    command: ["serve"]
+    ports:
+      - "${RSSPARROW_BIND:-127.0.0.1}:${RSSPARROW_PORT:-8080}:8080"
+    networks: [backend, frontend]
+    healthcheck:
+      test: ["CMD", "/rssparrow", "health"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  worker:
+    <<: *app
+    command: ["worker"]
+    networks: [backend, egress]
+
+volumes:
+  pgdata:
+
+networks:
+  backend:
+    internal: true
+  frontend:
+  egress:
+
+secrets:
+  setup_code:
+    file: ./secrets/setup_code
+  mail_key:
+    file: ./secrets/mail_key
+  smtp_password:
+    file: ./secrets/smtp_password
+  db_password:
+    file: ./secrets/db_password
+  app_password:
+    file: ./secrets/app_password

@@ -1,0 +1,36 @@
+services:
+  api:
+    volumes:
+      - type: volume
+        source: archives
+        target: /backups
+        read_only: true
+        volume:
+          nocopy: true
+  backup:
+    image: ${RSSPARROW_MAINTENANCE_IMAGE:-rssparrow-maintenance:local}
+    build:
+      context: .
+      target: maintenance
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    networks: [backend]
+    environment:
+      PGHOST: db
+      PGPORT: "5432"
+      PGDATABASE: rssparrow
+      PGUSER: rssparrow
+      PGSSLMODE: disable
+      RSSPARROW_DB_PASSWORD_FILE: /run/secrets/app_password
+    secrets: [app_password]
+    volumes:
+      - archives:/backups
+      - backup-key:/backup-key
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+volumes:
+  archives: {}
+  backup-key: {}

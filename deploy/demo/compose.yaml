@@ -1,0 +1,145 @@
+# RSSparrow Demo · disposable guest data | New installations only | Docker Compose >= 2.23.1
+# Build with sh scripts/build-local.sh demo from the checkout root.
+# In this folder run docker compose run --rm init once, then docker compose up -d --no-build.
+# Open http://127.0.0.1:8080 locally to sign in as guest with the generated guest_password.
+# Preserve pgdata, app-auth, db-auth and api-auth together.
+name: rssparrow-demo
+
+x-app: &app
+  image: rssparrow:demo
+  pull_policy: never
+  build:
+    context: ../..
+    args: {DEMO: "true"}
+  read_only: true
+  restart: unless-stopped
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  environment: &runtime
+    PGHOST: db
+    PGPORT: "5432"
+    PGDATABASE: rssparrow_demo
+    PGUSER: rssparrow
+    PGSSLMODE: disable
+    RSSPARROW_DB_PASSWORD_FILE: /run/secrets/app_password
+    RSSPARROW_PRECACHE_DEFAULT: "false"
+    RSSPARROW_OFFLINE_DEFAULT: "false"
+    RSSPARROW_ORIGIN: ${RSSPARROW_ORIGIN:-http://127.0.0.1:8080}
+    RSSPARROW_WORKERS: ${RSSPARROW_WORKERS:-3}
+  volumes: ["app-auth:/run/secrets:ro"]
+  depends_on:
+    db:
+      condition: service_healthy
+    migrate:
+      condition: service_completed_successfully
+  networks: [backend]
+
+services:
+  init:
+    profiles: [setup]
+    image: postgres:18-alpine
+    network_mode: none
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+          set -eu
+          umask 077
+          # Each volume is mounted only by the services that need it.
+          generate() {
+            test ! -f "$$1" || { test -s "$$1"; return; }
+            tmp=$$(mktemp "$$1.XXXXXX")
+            if [ "$$2" = binary ]; then
+              head -c 32 /dev/urandom > "$$tmp"
+              test "$$(wc -c < "$$tmp")" -eq 32
+            else
+              head -c 32 /dev/urandom | od -An -tx1 | tr -d '[:space:]' > "$$tmp"
+              test "$$(wc -c < "$$tmp")" -eq 64
+            fi
+            chmod 444 "$$tmp"
+            mv "$$tmp" "$$1"
+          }
+          generate /run/secrets/app_password hex
+          generate /run/dbinit/db_password hex
+          generate /run/initial/mail_key binary
+          generate /run/initial/guest_password hex
+    volumes:
+      - app-auth:/run/secrets
+      - db-auth:/run/dbinit
+      - api-auth:/run/initial
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: rssparrow_demo
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD_FILE: /run/dbinit/db_password
+    configs:
+      - source: create-role
+        target: /docker-entrypoint-initdb.d/10-rssparrow.sql
+    volumes:
+      - db-auth:/run/dbinit:ro
+      - app-auth:/run/secrets:ro
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "rssparrow_demo"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+    networks: [backend]
+
+  migrate:
+    <<: *app
+    command: ["migrate"]
+    restart: "no"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    <<: *app
+    environment:
+      <<: *runtime
+      RSSPARROW_MAIL_KEY_FILE: /run/initial/mail_key
+      RSSPARROW_FIRST_RUN: "false"
+      RSSPARROW_GUEST_PASSWORD_FILE: /run/initial/guest_password
+    volumes:
+      - app-auth:/run/secrets:ro
+      - api-auth:/run/initial:ro
+    command: ["serve"]
+    ports:
+      - "${RSSPARROW_BIND:-127.0.0.1}:${RSSPARROW_PORT:-8080}:8080"
+    networks: [backend, frontend]
+    healthcheck:
+      test: ["CMD", "/rssparrow", "health"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+
+volumes:
+  pgdata:
+  db-auth:
+  app-auth:
+  api-auth:
+
+networks:
+  backend:
+    internal: true
+  frontend:
+
+configs:
+  create-role:
+    content: |
+      CREATE ROLE rssparrow LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE;
+      DO $$$$
+      BEGIN
+       EXECUTE format('ALTER ROLE rssparrow PASSWORD %L', trim(pg_read_file('/run/secrets/app_password')));
+      END
+      $$$$;
+      REVOKE CREATE ON SCHEMA public FROM PUBLIC;
+      GRANT USAGE,CREATE ON SCHEMA public TO rssparrow;
+      CREATE TABLE public.demo_scope (singleton boolean PRIMARY KEY CHECK(singleton), guest_id bigint, next_reset timestamptz NOT NULL DEFAULT now());
+      INSERT INTO public.demo_scope(singleton) VALUES(true);
+      GRANT SELECT,UPDATE ON public.demo_scope TO rssparrow;

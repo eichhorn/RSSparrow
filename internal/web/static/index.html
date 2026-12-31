@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="/manifest.webmanifest"><title>RSSparrow</title><link id="touchIcon" rel="apple-touch-icon" href="/api/v1/icon/app"><link id="tabIcon" rel="icon" href="/api/v1/icon/tab"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="live.css"><link rel="stylesheet" href="add-feed.css"><link rel="stylesheet" href="settings-refresh.css"></head>
+<body data-pane="list">
+<div class="authPage">
+<div id="signin" hidden>
+<div class="authBrand"><img src="/api/v1/icon/app" width="32" height="32" alt=""><h1>RSSparrow</h1><!--releaseBadge--></div>
+<div id="managedSetup" hidden><h2></h2><p></p></div>
+<div id="local25">
+<form id="login-form" method="post">
+<label for="login-username">Username<input id="login-username" name="login" required autocomplete="username" autocapitalize="none" spellcheck="false"></label>
+<label for="login-password">Password<input id="login-password" name="password" type="password" required autocomplete="current-password"></label>
+<button type="submit" class="selected" id="enter25">Sign in</button>
+<button type="button" id="key25">Sign in with a passkey</button><button type="button" id="signup25" hidden>Create account</button>
+</form>
+<form id="registration-form" method="post" hidden>
+<div id="joinHead25"><small></small><h2></h2></div>
+<label id="nameRow25" for="name25">Name<input id="name25" name="full-name" autocomplete="name" maxlength="80" required placeholder="Full name"></label>
+<label for="signup-username">Username<input id="signup-username" name="username" required maxlength="120" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
+<div id="join25" hidden>
+<label for="new-password">New password<input id="new-password" name="new-password" type="password" autocomplete="new-password" aria-describedby="score25" required disabled></label>
+<meter min="0" max="4" low="2" high="3" optimum="4" value="0" id="strength25" aria-label="Password strength"></meter>
+<small id="score25" aria-live="polite"></small>
+<label for="confirm-password">Confirm password<input type="password" name="confirm-password" autocomplete="new-password" id="confirm-password" aria-describedby="match25" required disabled></label>
+<small id="match25" aria-live="polite"></small></div>
+<button type="submit" class="selected" id="create25">Continue</button>
+<button type="button" hidden id="prev25">Back</button><button type="button" id="cancelSignup25">Back to sign in</button>
+</form></div><p role="alert" id="loginError25"></p><a href="/api/v1/oidc/start" hidden>OpenID Connect ↗</a>
+</div>
+<div class="projectLegal" role="navigation" aria-label="Project links"><a href="https://rssparrow.app/" target="_blank" rel="noopener noreferrer">RSSparrow</a><a href="https://rssparrow.app/impressum.html" target="_blank" rel="noopener noreferrer">Legal notice</a><a href="https://rssparrow.app/privacy.html" target="_blank" rel="noopener noreferrer">Privacy policy</a></div></div>
+<div id="app" hidden>
+<aside><header><img id="appIcon" src="/api/v1/icon/app" width="31" alt=""><span id="appName">RSSparrow</span><!--releaseBadge--><button data-do="manage" class="end" title="Verwalten" data-icon="manage"></button><button data-do="close" class="mobile" title="Schließen" data-icon="x"></button></header>
+<nav></nav>
+<footer><button data-do="add" data-icon="plus"><span>Feed hinzufügen</span></button><button class="end" data-do="profile" title="Einstellungen" data-icon="gear"></button><button data-do="logoutNow" title="Logout" aria-label="Logout"><svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.7"><path d="M10 4H4v16h6M9 12h12m-5-5 5 5-5 5"/></svg></button></footer><div tabindex="0" role="separator" aria-orientation="vertical" id="left" class="splitter"></div></aside>
+<section><header><button class="desktop" data-do="sidebar" title="Seitenleiste" data-icon="panel"></button><button class="mobile" data-do="menu" title="Quellen" data-icon="menu"></button><strong id="heading"></strong><a hidden href="/offline.html" id="shelf54"></a><button class="end" data-do="search" data-icon="search" title="Suchen (/)"></button><button data-do="all" data-icon="checks" title="Alle als gelesen markieren"></button></header>
+<div id="find" hidden><input type="search" placeholder="Artikel durchsuchen" aria-label="Artikel durchsuchen"><button id="modes40" type="button"></button><button id="queryFilter"></button><button id="querySave"></button><button data-do="search" title="Suche schließen" data-icon="x"></button></div>
+<div id="suggestions"></div><div id="queryError" role="alert" hidden></div><div id="rows"></div><div tabindex="0" role="separator" aria-orientation="vertical" id="middle" class="splitter"></div></section>
+<main><header><button data-do="back" title="Zur Artikelliste" data-icon="left" class="back"></button><button data-do="focus" title="Fokusmodus (F)" data-icon="expand"></button><button data-do="prev" title="Vorheriger Artikel (K)" data-icon="up"></button><button data-do="next" title="Nächster Artikel (J)" data-icon="down"></button>
+<button class="end" data-do="content" title="Volltext" data-icon="page"></button><button data-do="read" data-icon="circle" title="Lesestatus (M)"></button><button data-do="star" data-icon="star" title="Favorit (S)"></button><button data-do="saveLater" data-icon="bookmark" title="Read later"></button><button data-do="prefs" title="Darstellung" class="aa">Aa</button><button data-do="share" title="Artikel teilen" data-icon="share"></button></header><progress id="progress" max="1" value="0" hidden></progress><div id="reader"></div></main>
+</div>
+<div id="guide25" hidden></div><dialog></dialog><div role="status" hidden></div>
+<script src="interface.js"></script><script src="experience.js"></script><script src="catalog.js"></script><script src="manage.js"></script><script src="add-feed.js"></script><script src="app.js"></script><script src="settings.js"></script><script src="commands.js"></script><script src="instapaper.js"></script><script src="symbols.js"></script><script src="regional.js"></script><script src="preferences.js"></script><script src="mailbox.js"></script><script src="sharing.js"></script><script src="connections.js"></script><script src="insights.js"></script><script src="reading.js"></script><script src="feed-drag.js"></script><script src="consent.js"></script><script src="smart.js"></script><script src="semantic.js"></script><script src="searches.js"></script><script src="rules.js"></script><script src="versions.js"></script><script src="copies.js"></script><script src="clusters.js"></script><script src="organize.js"></script><script src="priorities.js"></script><script src="security.js"></script><script src="health.js"></script><script src="access.js"></script><script src="library.js"></script><script src="mobile.js"></script><script src="roadmap.js"></script><script src="ai.js"></script><script src="notices.js"></script><script src="delight.js"></script><script src="reader.js"></script></body></html>

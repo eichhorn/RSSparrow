@@ -1,0 +1,14 @@
+services:
+  api:
+    environment:
+      RSSPARROW_IMAP_OWNER: "${RSSPARROW_IMAP_OWNER:?Numeric RSSparrow account ID required}"
+      RSSPARROW_IMAP_HOST: "${RSSPARROW_IMAP_HOST:?IMAP host required}"
+      RSSPARROW_IMAP_PORT: "${RSSPARROW_IMAP_PORT:-993}"
+      RSSPARROW_IMAP_USER: "${RSSPARROW_IMAP_USER:?IMAP username required}"
+      RSSPARROW_IMAP_FOLDER: "${RSSPARROW_IMAP_FOLDER:-INBOX}"
+      RSSPARROW_IMAP_PASSWORD_FILE: /run/secrets/imap_password
+    secrets:
+      - imap_password
+secrets:
+  imap_password:
+    file: ./secrets/imap_password

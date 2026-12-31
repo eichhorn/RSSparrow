@@ -1,0 +1,10 @@
+services:
+  api:
+    environment:
+      RSSPARROW_AI_KEY_FILE: /run/secrets/ai_key
+      RSSPARROW_AI_KEY_URL: "${RSSPARROW_AI_KEY_URL:?Set the exact AI API root for this key}"
+    secrets:
+      - ai_key
+secrets:
+  ai_key:
+    file: ./secrets/ai_key
