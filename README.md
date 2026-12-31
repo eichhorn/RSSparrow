@@ -1,6 +1,6 @@
 ![RSSparrow · A quieter home for your feeds](docs/banner.svg)
 
-[Website](https://rssparrow.app) · [Documentation](https://docs.rssparrow.app) · [Releases](https://github.com/eichhorn/RSSparrow/releases) · [Roadmap](docs/roadmap.md) · [AGPL-3.0](LICENSE)
+[Website](https://rssparrow.app) · [Try the demo](https://demo.rssparrow.app) · [Documentation](https://docs.rssparrow.app) · [Releases](https://github.com/eichhorn/RSSparrow/releases) · [Roadmap](docs/roadmap.md) · [AGPL-3.0](LICENSE)
 
 # RSSparrow · Web & Feed Hub
 
@@ -46,6 +46,8 @@ For the base source stack run `sh scripts/init-secrets.sh`, then `docker compose
 [Read later](docs/read-later.md) is local by default. For optional Instapaper export, open **Settings → Reading → Instapaper**. An administrator follows the [one-time setup guide](docs/read-later.md#register-the-application-as-an-administrator) for this installation. Each reader then chooses **Connect** to authorize their own account. The installation communicates directly with Instapaper.
 
 ## Development
+
+Read [Contributing](CONTRIBUTING.md) to prepare a pull request or generate the handbook. The hosted [shared demo source](https://github.com/eichhorn/RSSparrow/tree/demo/0.3.0-16) includes one-click guest access and daily resets. Use sample data only.
 
 - [Local checks and verification](docs/verification.md)
 - [Review, release channels and versioning](docs/releases.md)
