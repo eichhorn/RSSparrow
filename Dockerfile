@@ -15,7 +15,7 @@ RUN version="$(cat VERSION)" && \
     case "$DEMO" in true) echo "$version" | grep -Eq '^[0-9]+[.][0-9]+[.][0-9]+-dev[.][0-9]+$' && tags=demo ;; false) tags='' ;; *) exit 1 ;; esac && \
     CGO_ENABLED=0 GOARCH=$TARGETARCH go build -tags="$tags" -mod=readonly -trimpath -ldflags="-s -w" -o /out/rssparrow ./cmd/rssparrow
 
-FROM postgres:18-alpine AS maintenance
+FROM postgres:19-alpine AS maintenance
 COPY --from=build /out/rssparrow /rssparrow
 RUN mkdir /backups /backup-key && chown 65532:65532 /backups /backup-key && chmod 700 /backups /backup-key
 USER 65532:65532
