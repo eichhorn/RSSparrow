@@ -271,7 +271,7 @@ async function run(){
   await page.request.post('http://localhost:8080/api/v1/logout',{headers:{Origin:'http://localhost:8080'}})
   await page.reload()
   await page.click('#key25')
-  await page.click('#useKey25')
+  assert.equal(await page.locator('#useKey25:visible').count(),0)
   await page.waitForSelector('nav .children button')
   await page.click('footer [data-do=profile]')
   await page.click('[data-tab=devices]')
