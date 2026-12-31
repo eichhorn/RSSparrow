@@ -1,0 +1,49 @@
+# Make the reader yours
+
+Start with **Add feed**. Paste a site address to discover its feeds, browse Discover by interest or use Release Watch for GitHub releases. Check the source, choose a name and folder, then subscribe. For an existing library, import an OPML file in Settings instead.
+
+## Daily reading
+
+- **All articles** collects your subscriptions. **Unread** narrows the queue. Opening a story displays it in the reader.
+- **Starred** is a collection of favorites. **Read later** is a queue of things to come back to. You can use both on one story.
+- **Archive** moves an article out of the active queue while keeping it available in the archive. Restore it to bring it back. Archiving is not a permanent backup.
+- Drag a feed onto another folder or use **Move to folder**. Dropping on Unfiled removes its folder memberships. The subscription stays active.
+
+## General
+
+| Setting | How to use it |
+| --- | --- |
+| Appearance | Choose theme and typography. List quick actions expose shortcuts directly on article rows. Subtle animations smooth transitions. Administrators can change the instance name and icons under Branding. |
+| Reading | Choose ordering and reading behavior. Use Read later locally or link a personal Instapaper account. Recently read lets you return to stories you opened. |
+| Regional | Choose language and time preferences. Check the time zone before scheduling actions. |
+| Keyboard shortcuts | Press ? to inspect bindings, edit a shortcut and press ? again to close. Avoid browser-reserved keys. |
+| Notifications | Review the inbox, select events and test delivery. Browser push also needs permission on this device. Check quiet hours when troubleshooting. |
+| Offline reading | Server precaching prepares stories centrally. Device copies let this browser read offline. Review cache size and clear local copies on shared devices. Browser storage limits still apply. |
+
+## Sources
+
+Open **Subscriptions**, select a feed and check **Feed health** for recent checks, errors and polling behavior. Test a stalled feed before changing its interval. Under **Paywall & subscription**, choose whether to check article access. Detection cannot grant access to paid content.
+
+**Noise Control** adjusts source priorities. **Ad blocker** filters article content. Begin with Standard and override a feed if important text disappears. **Newsletters** imports mail from a dedicated inbox. **OPML** moves subscription lists between readers. It does not back up accounts or article state.
+
+## Tools
+
+**Smart Rules** automate incoming articles. For example, choose Title contains, enter Sponsored, then preview matches. Under Filing choose the exclusion action to hide matches. Check the preview for false positives before enabling it. Alternatively, star a match or request a notification.
+
+**Insights** switches between reading activity and publishing volume. Read compares active reading time, stories and minutes by source. Published counts stories in your library by publication date. A prolific source may take little of your time.
+
+**Smart search** controls indexing. **Reading assistant** controls language and summaries. Check the selected provider before sending article content to an external service. **Article history** controls how revisions are retained and compared.
+
+## Account and devices
+
+Use **My account** to check your profile and role. Under **Security**, register a passkey, review two-factor options and revoke sessions on lost devices. Store recovery codes separately. For **External readers**, use the displayed server endpoint, generated alias and a separate app password per client. Revoke that credential when retiring a device. **My data** covers personal data transfers.
+
+## Administration
+
+1. **Users** manages roles and accounts. Use an accessible email address for recovery. Keep an administrator available while changing authentication.
+2. **Authentication** groups sign-in policy, OpenID Connect and access logs. Test the callback in a private window before enforcing SSO. Review invitations and audit retention.
+3. **Mail delivery** sets the sender, transport and credentials. Confirm receipt before relying on verification or password resets.
+4. **AI providers** sets models, endpoints and limits for the assistant. Connecting a paid provider can incur charges.
+5. **Backups** shows scheduling and recent runs when the maintenance service is configured. Test recovery independently.
+
+Open **About** for the installed version, channel, source and component licenses. Include version and channel in bug reports. Remove personal URLs and credentials from screenshots.

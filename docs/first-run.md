@@ -35,7 +35,7 @@ docker compose -f compose.first-run.yaml run --rm --no-deps --entrypoint cat ini
 
 ### Registry quickstart
 
-The [registry template](../deploy/quickstart/compose.yaml) requires a published image. Until the first release, use a source stack. Once the image is available, initialize the volumes before starting the services.
+The [registry template](../deploy/quickstart/compose.yaml) requires a published image. Initialize the volumes before starting the services.
 
 ```sh
 docker compose -f deploy/quickstart/compose.yaml run --rm init

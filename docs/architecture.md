@@ -1,14 +1,14 @@
 # RSSparrow architecture
 
-## Public authentication · v0.3.0.9
+## Public authentication
 
 The anonymous UI starts in English. Authenticated startup loads the existing user preferences. The footer follows the card inside a shared wrapper hidden during authentication challenges. The authentik color icon uses the two original paths and translation from [the official press kit](https://goauthentik.io/img/press-kit/icon-color.svg). The mark belongs to authentik. Rendering it makes no external request.
 
-## Reader policies · v0.3.0.8
+## Reader policies
 
 The public configuration returns a display label derived from the configured issuer. Recognized domains and conventional authentik and Keycloak paths are hints only. Custom domains or paths may return OpenID Connect. No icon service is contacted. The login screen observes the system theme until the authenticated reader applies saved preferences.
 
-The worker selects public HTTPS candidates through preload_targets. Each account sets a single newest-unread limit for all feeds. Zero removes the count limit. Existing per-feed choices remain until the user switches the global control. Subscriber feeds, virtual Instapaper entries and known access restrictions are excluded. The extractor still enforces publisher boundaries. Larger queues take longer and increase network and storage costs. Device storage remains opt-in.
+The worker selects public HTTPS candidates through preload_targets. Each account sets a single newest-unread limit for all feeds. Zero removes the count limit. Existing per-feed choices remain until the user switches the global control. Subscriber feeds, virtual Instapaper entries and known access restrictions are excluded. The extractor still enforces publisher boundaries. Larger queues take longer and increase network and storage costs. Device copies default to enabled for new profiles. Existing choices are preserved.
 
 Smart Rules AND literal case-insensitive title matching with existing conditions. Exclusion marks eligible matches read and archives them, stopping subsequent rules. It never removes publisher data. Restore a match from Archive. Disable the rule first if it also runs on updates.
 
@@ -58,7 +58,7 @@ The main menu separates personal defaults, source management, tools, account act
 
 The review drew on [Apple's settings guidance](https://developer.apple.com/design/human-interface-guidelines/settings), [Linear's settings redesign](https://linear.app/changelog/2024-12-18-personalized-sidebar) and [scheduling in Things](https://culturedcode.com/things/support/articles/2803579/).
 
-## 0.3.0.10 · Display hints, offline storage and protection
+## Display hints, offline storage and protection
 
 Migration 047 adds one optional instance label. The administrator may select a fixed provider name or force generic OpenID Connect. Automatic hints use HTTPS issuer patterns and validated discovery endpoints. Display choices never modify issuer verification, keys, algorithms, access groups or redirect URIs. Custom routing can make hints ambiguous. The provider dropdown previews the result before saving.
 
@@ -68,23 +68,23 @@ RSSPARROW_PRECACHE_DEFAULT controls new accounts. RSSPARROW_OFFLINE_DEFAULT cont
 
 Credential review covers local password paths (bcrypt, cost 12, random salt, 14 to 72 bytes), session digests and AES-256-GCM sealed integration data. Reject oversized passwords during email linking as well. Reader data and offline text are not application-encrypted. Protect host volumes and separate keys from backups. Follow up with versioned Argon2id migration, long Unicode passphrases, blocklist checks and a minimum of 15 characters for password-only authentication. See OWASP Password Storage Cheat Sheet and NIST SP 800-63B-4. This is a source review, not certification.
 
-## 0.3.0.11 · Local password migration
+## Local password migration
 
 New local credentials use 15–256 Unicode code points, even when a second factor may later be enabled. Store a PHC-encoded Argon2id v19 verifier in the existing bytea column, with 64 MiB, three iterations, one lane, a fresh 16-byte salt and a 32-byte key. Limit hashing to two concurrent calls per process. Accept only the issued parameter set and compare keys in constant time.
 
 Retain exact input for existing passwords. Upgrade bcrypt only after verifying the password during login, before any second factor challenge. A conditional update guards against concurrent resets. Failure never grants a session. OIDC, passkeys and active sessions cannot supply a password for migration. Retain the bcrypt reader until inactive accounts are handled. After the first Argon2id write only deploy builds that understand it. Keep backup retention limited. Follow up with compromised password screening and deployment-specific load tests.
 
-## 0.3.0.12 · Email verification and direct passkeys
+## Email verification and direct passkeys
 
 With SMTP enabled the server requires a registration ticket regardless of UI state. A 128-bit random challenge identifies a six-digit code. Only their combined digest is stored. The fragment in the email opens the verification form, without redeeming it on GET. Five attempts, ten minutes, single redemption, and one outstanding challenge per address. The short-lived signup ticket binds the verified address to the new account. No automatic linking to existing users. Admin-created local accounts in Settings require explicit administrator attestation of mailbox ownership.
 
 Without SMTP, warn administrators when registration is open. Migration 048 keeps pending addresses separate from verified recovery addresses. Enable Block registration without email delivery to fail closed. Existing sessions and local accounts retain their verification state. The first owner bootstrap remains separate. Only the initial passkey action starts WebAuthn immediately. Required follow-up factors still apply.
 
-## 0.3.0.13 · Registration communications
+## Registration communications
 
 Verification uses multipart/alternative with a multipart/related HTML branch. The inline PNG is a 144px export of singing-color.svg. No remote image fetch. Set RSSPARROW_SIGNUP_OPERATOR (public name and address), RSSPARROW_SIGNUP_CONTACT (email), RSSPARROW_SIGNUP_LEGAL and RSSPARROW_SIGNUP_PRIVACY (absolute HTTPS URLs), and RSSPARROW_SIGNUP_NOTICE (public registration disclosure) on the API. All five are public. Do not put credentials in these values. No project operator is assumed for third-party installations. Review actual retention, subprocessors, international transfers and company-specific disclosure obligations before public use.
 
-## 0.3.0.14
+## Mail presentation
 
 Registration metadata is for the web form only. Neither email alternative reads operator details. Classic Sparrow remains inline. Gmail controls its own summary cards. No external markup service or schema change.
 
