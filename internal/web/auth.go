@@ -7,6 +7,7 @@ import (
 	"database/sql"
 	"encoding/hex"
 	"errors"
+	"github.com/eichhorn/rssparrow/internal/release"
 	"net/http"
 	"regexp"
 	"strings"
@@ -69,6 +70,13 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 
+	if release.Channel() == "demo" && body.Login == "guest" && body.Password == "" {
+		var err error
+		body.Password, err = initialValue("RSSPARROW_GUEST_PASSWORD")
+		if err != nil || body.Password == "" {
+			return invalid
+		}
+	}
 	if !s.limit43(r.Context(), "account/"+strings.ToLower(body.Login), 10) {
 		return problem{429, "try_later"}
 	}

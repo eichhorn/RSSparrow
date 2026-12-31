@@ -74,7 +74,7 @@ func TestDisposableDemo(t *testing.T) {
 			session = rec.Result().Cookies()[0]
 		}
 	}
-	body, _ := json.Marshal(map[string]string{"login": "guest", "password": password})
+	body, _ := json.Marshal(map[string]string{"login": "guest", "password": ""})
 	call("POST", "login", string(body), 200)
 	call("GET", "me", "", 200)
 	call("POST", "register", "{}", 403)

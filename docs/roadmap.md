@@ -11,3 +11,7 @@ The first stable release brings feed collection, reading, rules, offline storage
 - Design a versioned client interface before building native iOS, macOS and Windows apps. All three are planned clients for the same library. None ship in this release.
 
 Future milestones are proposals without a promised version or date.
+
+## v0.3.0-dev.16 · Hosted guest experience
+
+The disposable demo build offers a shared guest button. All visitors share the sample account. Never use private data. Normal builds retain standard authentication.

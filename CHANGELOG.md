@@ -9,3 +9,7 @@ Based on the tested 0.3.0-dev.15 reader. No database changes in the promotion.
 - Filter incoming articles with Smart Rules and compare reading time with publishing volume in Insights.
 - Host the API and polling worker on PostgreSQL. Choose local accounts, passkeys or OpenID Connect.
 - Install a pinned release or follow stable. Beta requires an explicit channel change. Development and disposable demos use isolated local builds.
+
+## v0.3.0-dev.16 · Hosted guest experience
+
+The disposable demo build offers a shared guest button. All visitors share the sample account. Never use private data. Normal builds retain standard authentication.

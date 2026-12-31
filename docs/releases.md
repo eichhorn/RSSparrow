@@ -15,7 +15,7 @@ The quickstart follows stable only. After publication, download the correspondin
 
 Check out a development revision first. For dev and demo run sh scripts/build-local.sh dev or sh scripts/build-local.sh demo at the repository root before starting the corresponding Compose project with --no-build. Keep the complete checkout for local build contexts. Use a clean Docker host with a single writer. These are internal images, never pushed by the public workflow.
 
-The demo starts with a single shared guest. Read the generated guest password privately in the init container from /run/initial/guest_password. Never publish operator secrets. Only use sample content. The demo checks expiry every minute and on startup. It replaces the guest and its server-side data every 24 hours, invalidating sessions. Server settings are locked. Browser storage, deployment secrets and infrastructure logs are outside this reset.
+The demo starts with a single shared guest. This demo build deliberately allows anonymous entry using Explore as guest. Anyone who can reach the demo can access its shared sample library. The generated password stays on the server. Never publish operator secrets. Only use sample content. The demo checks expiry every minute and on startup. It replaces the guest and its server-side data every 24 hours, invalidating sessions. Server settings are locked. Browser storage, deployment secrets and infrastructure logs are outside this reset.
 
 ## Operator checklist before publication
 
