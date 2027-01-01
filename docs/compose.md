@@ -2,7 +2,7 @@
 
 For a provisioned OIDC installation with two domains and host-managed secrets, see the [production Compose file](../deploy/production/compose.yaml) and [migration guide](../deploy/production/README.md). New installations using v0.3.1 or later generate Base64 keys. See the [current template](../deploy/quickstart/compose.yaml).
 
-This is the complete [v0.3.2 compose.yaml](https://github.com/eichhorn/RSSparrow/releases/download/v0.3.2/compose.yaml). Its digest pins the application image. For installation, [download and verify the release](install.md#start-on-a-linux-server). Keep deployment-specific edits in [a separate override](traefik.md).
+This is the complete [v0.3.2.1 compose.yaml](https://github.com/eichhorn/RSSparrow/releases/download/v0.3.2.1/compose.yaml). Its digest pins the application image. For installation, [download and verify the release](install.md#start-on-a-linux-server). Keep deployment-specific edits in [a separate override](traefik.md).
 
 ## How to read the file
 
@@ -27,7 +27,7 @@ Keep double dollar signs intact. They protect shell variables and SQL delimiters
 name: rssparrow-quickstart
 
 x-app: &app
-  image: ghcr.io/eichhorn/rssparrow:0.3.2@sha256:db368c0ecbe201d88d4a8039cefcd41d11fddcf3d0abf19331b5e34e5cd0d78c
+  image: ghcr.io/eichhorn/rssparrow:0.3.2.1@sha256:a36274fdc8fbd0e1ab7352e0c7fc4be2c275c3a77555e353701c46fffd98d300
   read_only: true
   restart: unless-stopped
   cap_drop: [ALL]
