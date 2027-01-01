@@ -16,13 +16,30 @@ Smart Rules AND literal case-insensitive title matching with existing conditions
 
 Interactive discovery defaults bare domains to HTTPS. Imported OPML entries still require absolute URLs. For the homepages of tagesschau, DER SPIEGEL, Golem.de, heise online and MIT Technology Review, discovery tries a known feed first and checks the website if that feed fails or has no articles. Explicit paths and queries take priority. The separate `rss.golem.de` root maps to the all-news RSS 2.0 feed during discovery and polling.
 
-HTML discovery ranks declared alternate feeds ahead of ordinary links. Ordinary links and directory traversal stay on the site or a recognized feed host within the same registrable domain. A pasted article can fall back to the homepage without forwarding its path or query. Discovery then tries common feed paths if needed.
+HTML discovery ranks declared alternate feeds ahead of ordinary links. Ordinary links and directory traversal stay on the site or a recognized feed host within the same registrable domain. Examples include nested paths such as `/de/rss/updates.xml`, linked files such as `/news-atom.xml` and paths without an extension on a dedicated host such as `feeds.example.org/magazine/index`. A pasted article can fall back to the homepage without forwarding its path or query.
+
+If no usable feed has surfaced, discovery spends the remaining checks on common paths at the site root. It stops after the first group that yields articles.
+
+| Group | Paths in order |
+| --- | --- |
+| First | `/feed/`, `/feed`, `/rss.xml`, `/atom.xml`, `/feed.xml`, `/rss`, `/index.xml`, `/feed.json` |
+| Second | `/?feed=rss2`, `/feed/atom/`, `/blog/index.xml`, `/rss/index.xml`, `/rss/news/`, `/topnews.rss`, `/rss/artikel.feed.xml`, `/sitemap_news.xml` |
 
 The 22-second search allows up to 16 candidate checks in addition to the submitted URL, with at most three concurrent probes. Large HTML pages contribute only their first 2,000,000 bytes for discovery. When several links redirect to the same feed, the chooser keeps the first matching link. The final redirect URL is used only for deduplication.
+
+Exact `github.com/<owner>/<repo>` and `github.com/<owner>/<repo>/releases` URLs go straight to the repository's HTTPS `releases.atom` feed. A trailing `.git` on the repository name is stripped. This route requires a readable feed with entries and never falls back to the GitHub homepage. Other paths and URLs with queries skip this shortcut.
+
+Feed requests upgrade a plain HTTP redirect from an HTTPS response to HTTPS on the destination host before sending it. The upgrade applies only to default URLs without an explicit port. TLS verification, public address checks, redirect limits and cross-host validator removal still apply. Failed upgrades never fall back to HTTP. Article requests retain the strict redirect policy.
 
 Initial subscription checks and worker refreshes use the same feed decoder. A UTF-8 byte order mark takes priority over an XML declaration, then the HTTP charset supplies a fallback. The decoder normalizes supported legacy encodings to UTF-8 before validation and unmarshalling. The original and converted documents must each fit within 2,000,000 bytes.
 
 A recognized XML feed that fails on a forbidden control character gets one strict retry. The retry replaces illegal ASCII controls in CDATA with spaces and preserves tabs and line endings. XML directives, structural limits and OPML checks remain unchanged. A recognized but invalid feed never supplies HTML discovery links. Public errors identify the failure category without echoing publisher data.
+
+## Full-text cookie preferences
+
+The [optional browser](browser.md) presents the publisher page in an isolated session. The API checks that the current account owns the feed and article and that the selected host matches the HTTPS article. The reader chooses the publisher settings. A test checks extraction without changing saved preferences. A preview save repeats the check and replaces the encrypted preferences only after successful extraction. RSSparrow uses the saved values for full text on that feed and exact host.
+
+The API accepts `days` from 1 to 90. Zero or an omitted value removes the local time limit. The earliest known expiry of the accepted preview cookies still applies. In PostgreSQL, encrypted `consent_data` with a null `consent_until` represents an unlimited choice. The API reports it as `active: true` and `until: 0` when readable. Existing deadlines remain in force. Cleanup removes expired records and explicit removal clears both fields.
 
 ## Runtime
 

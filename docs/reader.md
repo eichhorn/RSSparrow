@@ -15,6 +15,10 @@ In **Add feed → URL**, enter a domain, paste an article address or use a direc
 
 For MIT Technology Review, enter `technologyreview.com` or `https://www.technologyreview.com/feed/`. To follow one section, paste its direct feed URL or choose a specific suggestion such as **Discover → Politics → DER SPIEGEL · Politik**.
 
+Other websites work too. RSSparrow looks for links on the page, including links to a feed directory or a dedicated feed host. It then tries [common feed paths](architecture.md#feed-decoding-and-discovery) such as `/feed/`, `/blog/index.xml` and `/?feed=rss2` if needed. Sites that hide links behind a sign-in or use an unusual path may still require a direct feed URL.
+
+To follow releases, paste a public GitHub repository address such as `github.com/eichhorn/RSSparrow` or its `/releases` page. A repository URL ending in `.git` also works. RSSparrow checks that the release feed has entries before offering it.
+
 If the reader reports an unsupported encoding or invalid data, try an alternate RSS or Atom feed from the publisher. For a feed over 2 MB, try a narrower topic. Feed Health shows the source encoding for supported feeds.
 
 ## Daily reading
@@ -23,6 +27,18 @@ If the reader reports an unsupported encoding or invalid data, try an alternate 
 - **Starred** is a collection of favorites. **Read later** is a queue of things to come back to. You can use both on one story.
 - **Archive** moves an article out of the active queue while keeping it available in the archive. Restore it to bring it back. Archiving is not a permanent backup.
 - Drag a feed onto another folder or use **Move to folder**. Dropping on Unfiled removes its folder memberships. The subscription stays active.
+
+## Full-text cookies
+
+If the publisher asks for a cookie choice, open **Full-text cookies** from the article or the feed editor. Select the HTTPS article host and a duration under **Remember for**.
+
+1. Select **Open cookie preferences in preview** and make your choice on the publisher page. Never sign in there. The preview closes after three minutes.
+2. Select **Test** to check whether RSSparrow can read the article. This leaves your saved settings unchanged.
+3. Select **Verify and save** to repeat the check and save the permitted preferences if extraction succeeds. When you started from the article, the reader reloads it.
+
+**Unlimited** is the default for new choices. You can also choose 1, 7, 30 or 90 days. The publisher can expire or invalidate cookies sooner. Existing choices keep their original deadlines. Saving replaces the encrypted choice for this feed. **Remove cookies** deletes the stored copy in RSSparrow. To change your decision with the publisher, visit the original site.
+
+If your server lacks the [optional preview](browser.md), use **Enter cookies manually**. Choose your preferences on the original site and copy only consent cookie names and values from your browser's developer tools. Never paste passwords, login or session cookies, or complete cookie headers.
 
 ## General
 

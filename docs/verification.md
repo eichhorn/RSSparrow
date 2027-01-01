@@ -1,8 +1,24 @@
-# Verification · v0.3.2.1
+# Verification · v0.3.2.2
 
 Run `sh scripts/check.sh` for Go tests, vet, formatting, JavaScript checks, mailbox fixtures, license and version consistency. Use `RSSPARROW_DISPOSABLE=yes sh scripts/ci.sh` only on a disposable Docker host with Compose, Chrome, Node, Python and port 8080 available. This creates temporary databases, exercises setup, PostgreSQL, sync, backup and browser behavior, then removes the test volumes. Development revisions also test the disposable demo.
 
 See [Actions](https://github.com/eichhorn/RSSparrow/actions) for results by commit. Before announcing a release, verify anonymous image pulls, both platform manifests, the Compose checksum and the release source. Test integrations with dedicated accounts before relying on them.
+
+## Checks for v0.3.2.2
+
+Run these checks from the repository root.
+
+```sh
+go test -count=1 ./internal/feeds -run 'TestRSSDirectoryLinks|TestCommonPathsWithinBudget|TestRepositoryReleaseDiscovery'
+go test -count=1 ./internal/web -run 'TestBrowserPreferences|TestBrowserPreferenceLifetime|TestPublisherPreferredOverGenericCookies'
+node scripts/consent-test.cjs
+```
+
+Check that linked feeds and the two groups of [common paths](architecture.md#feed-decoding-and-discovery) share the 16-candidate limit. Verify that a GitHub repository and its release list resolve to the same Atom feed and that an unrelated path skips this shortcut.
+
+On a disposable instance, test the [preview](browser.md) with a public HTTPS article that prompts for cookies. Check **Unlimited** as the initial duration. Cancel a preview and run a test without saving. Both should leave the previous preference intact. Verify and save a choice, reopen the article and check that any earlier publisher expiry applies. Repeat with a one-day limit, then remove the preferences. With the overlay disabled, check the manual form.
+
+Run `go test -count=1 -run TestLegacyFeedRedirect ./internal/feeds` to check HTTPS-only feed redirects, cross-host validators, disallowed destinations, redirect loops and the unchanged article policy.
 
 ## Feed compatibility
 

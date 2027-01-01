@@ -59,7 +59,7 @@ func browserPreferences(host string, cookies []preference, until time.Time) (fee
 			delete(c.Values, cookie.Name)
 			continue
 		}
-		if cookie.Expires > 0 && int64(cookie.Expires) < until.Unix() {
+		if cookie.Expires > 0 && (until.IsZero() || int64(cookie.Expires) < until.Unix()) {
 			until = time.Unix(int64(cookie.Expires), 0)
 		}
 	}
@@ -75,7 +75,7 @@ func (s *Server) browser(w http.ResponseWriter, r *http.Request, a actor) error 
 		Article           int64
 		X, Y, Days        int
 	}
-	if decode(r, &p) != nil || !sessionPattern.MatchString(p.Session) || p.X < 0 || p.X >= 960 || p.Y < 0 || p.Y >= 720 || p.Days < 1 || p.Days > 90 {
+	if decode(r, &p) != nil || !sessionPattern.MatchString(p.Session) || p.X < 0 || p.X >= 960 || p.Y < 0 || p.Y >= 720 || p.Days < 0 || p.Days > 90 {
 		return invalid
 	}
 	switch p.Op {
@@ -125,8 +125,8 @@ func (s *Server) browser(w http.ResponseWriter, r *http.Request, a actor) error 
 	if len(selected) == 0 {
 		selected = view.Cookies
 	}
-	c, until := browserPreferences(u.Host, selected, time.Now().Add(time.Duration(p.Days)*24*time.Hour))
-	if !c.Valid() || !until.After(time.Now()) {
+	c, until := browserPreferences(u.Host, selected, consentDeadline(p.Days))
+	if !c.Valid() || !until.IsZero() && !until.After(time.Now()) {
 		return reply("missing")
 	}
 	_, e = feeds.FullTextWithConsent(ctx, normalized, c)
@@ -139,16 +139,8 @@ func (s *Server) browser(w http.ResponseWriter, r *http.Request, a actor) error 
 	if p.Op == "test" {
 		return reply("verified")
 	}
-	sealed, e := sealShare(consentLabel(a.ID, id), c)
-	if e != nil {
-		return problem{422, "consent_key"}
-	}
-	result, e := s.db.ExecContext(ctx, "UPDATE feed_subscriptions SET consent_data=$3,consent_until=$4 WHERE owner=$1 AND id=$2 AND url=$5", a.ID, id, sealed, until, feed)
-	if e != nil {
+	if e = s.saveConsent(ctx, a.ID, id, feed, c, until); e != nil {
 		return e
-	}
-	if n, _ := result.RowsAffected(); n != 1 {
-		return invalid
 	}
 	payload["op"] = "close"
 	_, _ = browserCall(ctx, payload)

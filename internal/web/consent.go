@@ -1,14 +1,49 @@
 package web
 
 import (
+	"context"
+	"database/sql"
 	"fmt"
-	"github.com/eichhorn/rssparrow/internal/feeds"
 	"net/http"
 	"net/url"
 	"time"
+
+	"github.com/eichhorn/rssparrow/internal/feeds"
 )
 
 func consentLabel(owner, id int64) string { return fmt.Sprintf("feed-consent/%d/%d", owner, id) }
+
+// Zero days means the reader sets no deadline. The browser may still supply
+// an earlier publisher expiry, which applies to the whole preference set.
+func consentDeadline(days int) time.Time {
+	if days == 0 {
+		return time.Time{}
+	}
+	return time.Now().Add(time.Duration(days) * 24 * time.Hour)
+}
+
+func (s *Server) saveConsent(ctx context.Context, owner, id int64, feed string, c feeds.Consent, until time.Time) error {
+	if !c.Valid() {
+		return problem{422, "invalid_consent"}
+	}
+	sealed, err := sealShare(consentLabel(owner, id), c)
+	if err != nil {
+		return problem{422, "consent_key"}
+	}
+	// NULL with encrypted data means unlimited. Removing a preference clears
+	// both columns. Existing finite deadlines remain intact until replaced.
+	deadline := sql.NullTime{Time: until, Valid: !until.IsZero()}
+	result, err := s.db.ExecContext(ctx, `UPDATE feed_subscriptions SET consent_data=$3,consent_until=$4
+ WHERE owner=$1 AND id=$2 AND url=$5 AND ($4::timestamptz IS NULL OR $4>now())`, owner, id, sealed, deadline, feed)
+	if err != nil {
+		return err
+	}
+	if n, err := result.RowsAffected(); err != nil || n != 1 {
+		return invalid
+	}
+	return nil
+}
+
 func (s *Server) consent(w http.ResponseWriter, r *http.Request, a actor) error {
 	id := resourceID(r)
 	ctx := r.Context()
@@ -18,8 +53,8 @@ func (s *Server) consent(w http.ResponseWriter, r *http.Request, a actor) error 
 	}
 	var address string
 	var sealed []byte
-	var until int64
-	if err := s.db.QueryRowContext(ctx, `SELECT url,consent_data,coalesce(extract(epoch from consent_until)::bigint,0) FROM feed_subscriptions WHERE owner=$1 AND id=$2`, a.ID, id).Scan(&address, &sealed, &until); err != nil {
+	var until sql.NullTime
+	if err := s.db.QueryRowContext(ctx, `SELECT url,consent_data,consent_until FROM feed_subscriptions WHERE owner=$1 AND id=$2`, a.ID, id).Scan(&address, &sealed, &until); err != nil {
 		return err
 	}
 	// Only offer exact HTTPS origins from this user's stored articles. Never accept arbitrary URLs.
@@ -47,28 +82,27 @@ func (s *Server) consent(w http.ResponseWriter, r *http.Request, a actor) error 
 	if err = rows.Err(); err != nil {
 		return err
 	}
-	label := consentLabel(a.ID, id)
 	if r.Method == "GET" {
 		var c feeds.Consent
-		active := until > time.Now().Unix() && len(sealed) > 0 && readShare(label, sealed, &c) == nil && c.Valid()
+		var expires int64
+		if until.Valid {
+			expires = until.Time.Unix()
+		}
+		active := len(sealed) > 0 && (!until.Valid || until.Time.After(time.Now())) && readShare(consentLabel(a.ID, id), sealed, &c) == nil && c.Valid()
 		_, keyErr := appEncryptionKey()
-		return jsonOut(w, map[string]any{"browser": browserEnabled(), "hosts": hosts, "host": c.Host, "active": active, "configured": len(sealed) > 0, "until": until, "available": keyErr == nil})
+		return jsonOut(w, map[string]any{"browser": browserEnabled(), "hosts": hosts, "host": c.Host, "active": active, "configured": len(sealed) > 0, "until": expires, "available": keyErr == nil})
 	}
 	var p struct {
 		Host   string
 		Values map[string]string
 		Days   int
 	}
-	if decode(r, &p) != nil || hosts[p.Host] == 0 || p.Days < 1 || p.Days > 90 {
+	if decode(r, &p) != nil || hosts[p.Host] == 0 || p.Days < 0 || p.Days > 90 {
 		return invalid
 	}
 	c := feeds.Consent{Host: p.Host, Values: p.Values}
-	if !c.Valid() {
-		return problem{422, "invalid_consent"}
+	if err := s.saveConsent(ctx, a.ID, id, address, c, consentDeadline(p.Days)); err != nil {
+		return err
 	}
-	raw, err := sealShare(label, c)
-	if err != nil {
-		return problem{422, "consent_key"}
-	}
-	return s.raw(w, r, `UPDATE feed_subscriptions SET consent_data=$3,consent_until=now()+$4::integer*interval '1 day' WHERE owner=$1 AND id=$2 AND url=$5 RETURNING json_build_object('ok',true)`, a.ID, id, raw, p.Days, address)
+	return ok(w)
 }

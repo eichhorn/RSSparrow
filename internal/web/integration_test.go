@@ -311,15 +311,46 @@ func TestPostgreSQL(t *testing.T) {
 	}
 	call("POST", "articles/1/fulltext?probe=1", `{"host":"foreign.invalid","values":{"cookie_consent":"test"}}`, 400)
 	call("POST", "articles/1/fulltext?probe=1", `{"host":"news.example.org","values":{"session":"test"}}`, 422)
+	checkConsentPreview(t, call)
 	call("POST", "feeds/1/consent", `{"host":"elsewhere.invalid","days":7,"values":{"cookie_consent":"test"}}`, 400)
 	call("POST", "feeds/1/consent", `{"host":"news.example.org","days":7,"values":{"session":"test"}}`, 422)
+	call("POST", "feeds/1/consent", `{"host":"news.example.org","days":-1,"values":{"cookie_consent":"test"}}`, 400)
+	call("POST", "feeds/1/consent", `{"host":"news.example.org","days":91,"values":{"cookie_consent":"test"}}`, 400)
+	var consentState struct {
+		Active, Configured bool
+		Until              int64
+	}
+	for _, body := range []string{
+		`{"host":"news.example.org","values":{"cookie_consent":"choice"}}`,
+		`{"host":"news.example.org","days":0,"values":{"cookie_consent":"choice"}}`,
+	} {
+		call("POST", "feeds/1/consent", body, 200)
+		consentState.Until = -1
+		status := call("GET", "feeds/1/consent", "", 200)
+		if json.Unmarshal([]byte(status), &consentState) != nil || !consentState.Active || !consentState.Configured || consentState.Until != 0 {
+			t.Fatal("missing unlimited preference status")
+		}
+	}
+	// Polling must preserve an encrypted preference with a NULL deadline.
+	if _, err = db.Exec("UPDATE feeds SET due=now() WHERE id=1"); err != nil {
+		t.Fatal(err)
+	}
+	job, err = store.Claim(ctx, db)
+	if err != nil || job.ID != 1 {
+		t.Fatal("claim for unlimited preference", err)
+	}
+	if err = store.Complete(ctx, db, job, feeds.Result{Title: result.Title, Measure: result.Measure}, false); err != nil {
+		t.Fatal(err)
+	}
+	if json.Unmarshal([]byte(call("GET", "feeds/1/consent", "", 200)), &consentState) != nil || !consentState.Active || consentState.Until != 0 {
+		t.Fatal("worker removed an unlimited preference")
+	}
 	savePreference := func() {
 		call("POST", "feeds/1/consent", `{"host":"news.example.org","days":7,"values":{"cookie_consent":"test-preference"}}`, 200)
 	}
 	savePreference()
-	var consentState struct{ Active bool }
 	status := call("GET", "feeds/1/consent", "", 200)
-	if json.Unmarshal([]byte(status), &consentState) != nil || !consentState.Active || strings.Contains(status, "test-preference") {
+	if json.Unmarshal([]byte(status), &consentState) != nil || !consentState.Active || consentState.Until <= 0 || strings.Contains(status, "test-preference") {
 		t.Fatal("consent status")
 	}
 	var encrypted []byte
@@ -327,7 +358,7 @@ func TestPostgreSQL(t *testing.T) {
 		t.Fatal("missing encryption")
 	}
 	call("DELETE", "feeds/1/consent", "", 200)
-	if json.Unmarshal([]byte(call("GET", "feeds/1/consent", "", 200)), &consentState) != nil || consentState.Active {
+	if json.Unmarshal([]byte(call("GET", "feeds/1/consent", "", 200)), &consentState) != nil || consentState.Active || consentState.Configured {
 		t.Fatal("consent removal")
 	}
 	savePreference()
@@ -406,6 +437,9 @@ func TestPostgreSQL(t *testing.T) {
 	}
 	if err = store.Complete(ctx, db, job, result, false); err != nil {
 		t.Fatal(err)
+	}
+	if json.Unmarshal([]byte(call("GET", "feeds/1/consent", "", 200)), &consentState) != nil || consentState.Configured {
+		t.Fatal("worker retained an expired preference")
 	}
 	if !strings.Contains(call("GET", "articles?view=starred", "", 200), "Alpine") {
 		t.Fatal("state lost")

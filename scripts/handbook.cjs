@@ -8,7 +8,7 @@ const marked=await handbook(out)
 const repo='https://github.com/eichhorn/RSSparrow'
 const groups={
  'Get started':{install:'Installation','first-run':'First administrator'},
- 'Self-hosting':{'file-layout':'File layout',compose:'Release Compose file',traefik:'Compose & Traefik',configuration:'Configuration',releases:'Release channels'},
+ 'Self-hosting':{'file-layout':'File layout',compose:'Release Compose file',traefik:'Compose & Traefik',configuration:'Configuration',browser:'Consent browser',releases:'Release channels'},
  Reading:{reader:'Reader & settings','read-later':'Instapaper'},
  Project:{architecture:'Architecture',roadmap:'Roadmap'}
 }

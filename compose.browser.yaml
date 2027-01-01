@@ -1,0 +1,62 @@
+# Optional full-text consent preview. See docs/browser.md for build and rollout.
+services:
+  api:
+    environment:
+      RSSPARROW_BROWSER: "1"
+    volumes:
+      - browser-ipc:/ipc:ro
+    depends_on:
+      browser:
+        condition: service_started
+
+  browser:
+    image: ${RSSPARROW_BROWSER_IMAGE:?Build the browser image from the matching release}
+    pull_policy: never
+    restart: unless-stopped
+    init: true
+    read_only: true
+    user: "65532:65532"
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 280
+    mem_limit: 1g
+    cpus: 1.5
+    shm_size: 128m
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=256m,mode=1777
+    volumes:
+      - browser-ipc:/ipc
+    networks: [browser-private]
+    depends_on: [gateway]
+    healthcheck:
+      test: ["CMD", "node", "health.mjs"]
+      interval: 30s
+      timeout: 5s
+      start_period: 5s
+      retries: 3
+
+  gateway:
+    image: ${RSSPARROW_IMAGE:-rssparrow:local}
+    command: [browser-gateway]
+    restart: unless-stopped
+    read_only: true
+    user: "65532:65532"
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 128m
+    pids_limit: 64
+    networks: [browser-private, browser-egress]
+
+networks:
+  browser-private:
+    internal: true
+    ipam:
+      config:
+        - subnet: ${RSSPARROW_BROWSER_SUBNET:?Set a dedicated private subnet for the browser}
+  browser-egress:
+    ipam:
+      config:
+        - subnet: ${RSSPARROW_BROWSER_EGRESS_SUBNET:?Set a separate dedicated subnet for the gateway}
+
+volumes:
+  browser-ipc: {}

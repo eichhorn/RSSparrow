@@ -7,12 +7,15 @@ const socket = '/ipc/browser.sock'
 const sessions = new Map()
 async function dispose(s) {
   clearTimeout(s.timer)
-  sessions.delete(s.key)
+  if(sessions.get(s.key)===s)sessions.delete(s.key)
   await s.browser?.close().catch(()=>{})
 }
 async function start(s) {
   s.browser = await chromium.launch({executablePath:'/usr/bin/chromium', timeout:12000,
     proxy:{server:'http://gateway:3128'}, args:['--disable-quic','--disable-background-networking','--disable-extensions','--disable-sync','--disable-gpu','--proxy-bypass-list=<-loopback>']})
+  // Cancel may arrive before launch resolves. The caller disposes the new
+  // browser without contacting the publisher or touching a newer session.
+  if(sessions.get(s.key)!==s)throw Error()
   const context = await s.browser.newContext({viewport:{width:960,height:720}, serviceWorkers:'block',acceptDownloads:false,permissions:[]})
   const page = s.page = await context.newPage()
   page.setDefaultTimeout(5000)

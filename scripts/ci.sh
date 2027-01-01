@@ -10,6 +10,8 @@ fi
 work=$(mktemp -d "${TMPDIR:-/tmp}/rssparrow-ci.XXXXXXXX")
 trap 'rm -rf "$work"' EXIT
 cp -R Dockerfile .dockerignore go.mod go.sum cmd internal scripts docs deploy LICENSE VERSION CHANGELOG.md compose*.yaml "$work/"
+mkdir "$work/browser"
+cp browser/*.mjs "$work/browser/"
 cd "$work"
 unset COMPOSE_FILE COMPOSE_PROFILES COMPOSE_ENV_FILES
 export COMPOSE_PROJECT_NAME="rssparrow-check-$(openssl rand -hex 8)"
@@ -24,6 +26,11 @@ for variant in quickstart beta dev demo; do docker compose -f "deploy/$variant/c
 RSSPARROW_OIDC_ISSUER=https://issuer.example.org RSSPARROW_OIDC_CLIENT_ID=reader RSSPARROW_OIDC_USER_GROUP=reserved docker compose --env-file deploy/production/.env.example -f deploy/production/compose.yaml config -q
 docker compose -f compose.first-run.yaml config -q
 docker compose -f compose.yaml -f compose.backup.yaml config -q
+# Render only. These documentation ranges never become Docker networks.
+for module in browser/*.mjs; do node --check "$module"; done
+RSSPARROW_BROWSER_IMAGE="$COMPOSE_PROJECT_NAME:browser" \
+  RSSPARROW_BROWSER_SUBNET=192.0.2.0/29 RSSPARROW_BROWSER_EGRESS_SUBNET=192.0.2.8/29 \
+  docker compose -f compose.yaml -f compose.browser.yaml config --format json | node browser/compose-test.mjs
 RSSPARROW_IMAP_OWNER=1 RSSPARROW_IMAP_HOST=mail.invalid RSSPARROW_IMAP_USER=reader docker compose -f compose.yaml -f compose.imap.yaml config -q
 RSSPARROW_AI_KEY_URL=https://api.openai.com/v1 docker compose -f compose.yaml -f compose.ai.yaml config -q
 RSSPARROW_OIDC_ISSUER=https://issuer.example.org RSSPARROW_OIDC_CLIENT_ID=reader docker compose -f compose.yaml -f compose.oidc.yaml config -q
