@@ -97,12 +97,21 @@ function roadmap(page, old, m) {
   return page
 }
 
-function stage(base, output, files) {
-  assert(fs.lstatSync(base).isDirectory())
-  const m = verify(files)
-  const published = {...files}
+const badge = /<span class="version">v([0-9.]+) · Stable<\/span>/g
+
+function directory(path) {
+  assert(fs.lstatSync(path).isDirectory(), 'Expected a snapshot directory')
+}
+
+function write(path, data) {
+  fs.writeFileSync(path, data, {flag: 'wx'})
+  fs.chmodSync(path, 0o644)
+}
+
+function checkBase(base, files) {
+  directory(base)
+  const m = metadata(files['release.json'])
   const index = utf8(read(join(base,'index.html'), 1048576))
-  const badge = /<span class="version">v([0-9.]+) · Stable<\/span>/g
   const old = [...index.matchAll(badge)][0]?.[1]
   const before = version(old), after = version(m.version)
   const i = before.findIndex((v,i) => v !== after[i])
@@ -113,6 +122,35 @@ function stage(base, output, files) {
     assert(previous.version === old)
     if (old === m.version) assert(previous.image === m.image && previous.published_at === m.published_at)
   }
+  return {index, old, m}
+}
+
+// Each operation receives the same verified file map held by the publication.
+// Only prepare creates a snapshot. All subsequent writes are exclusive.
+function prepare(base, output, files) {
+  checkBase(base, files)
+  fs.mkdirSync(output)
+  try {
+    fs.chmodSync(output, 0o755)
+    for (const name of fs.readdirSync(base)) {
+      if (assets.has(name) || /^[a-z0-9_-]+\.(png|jpe?g|webp|avif|ico)$/i.test(name)) {
+        write(join(output, name), read(join(base, name), 16*1048576))
+      }
+    }
+  } catch (e) {
+    fs.rmSync(output, {recursive: true})
+    throw e
+  }
+}
+
+function writeRelease(output, files) {
+  directory(output)
+  write(join(output, 'release.json'), files['release.json'])
+}
+
+function writeWebsite(base, output, files) {
+  directory(output)
+  const {index, old, m} = checkBase(base, files)
   for (const name of pages) {
     let html = name === 'index.html' ? index : utf8(read(join(base,name), 1048576))
     assert.deepEqual([...html.matchAll(badge)].map(x => x[1]), [old,old])
@@ -124,23 +162,29 @@ function stage(base, output, files) {
       const commands = [...html.matchAll(/<pre id="commands"[^>]*><code>(.*?)<\/code><\/pre>/gs)]
       assert(commands.length === 1 && plain(commands[0][1]) === m.install && html.includes('href="' + m.compose + '"'))
     }
-    published[name] = html.replaceAll('v' + old + ' · Stable', m.tag + ' · Stable')
-    assert.equal(count(published[name], ' · Stable'), name === 'index.html' ? 5 : 2)
+    html = html.replaceAll('v' + old + ' · Stable', m.tag + ' · Stable')
+    assert.equal(count(html, ' · Stable'), name === 'index.html' ? 5 : 2)
+    write(join(output, name), html)
   }
-  for (const name of fs.readdirSync(base)) {
-    if (assets.has(name) || /^[a-z0-9_-]+\.(png|jpe?g|webp|avif|ico)$/i.test(name)) {
-      published[name] = read(join(base,name), 16*1048576)
-    }
+}
+
+function writeHandbook(output, files) {
+  directory(output)
+  const docs = join(output, 'docs')
+  fs.mkdirSync(docs)
+  fs.chmodSync(docs, 0o755)
+  for (const name of required) {
+    if (name.startsWith('docs/')) write(join(output, name), files[name])
   }
-  fs.mkdirSync(output)
+}
+
+function stage(base, output, files) {
+  const m = verify(files)
+  prepare(base, output, files)
   try {
-    fs.mkdirSync(join(output,'docs'))
-    for (const dir of [output, join(output,'docs')]) fs.chmodSync(dir, 0o755)
-    for (const [name, data] of Object.entries(published)) {
-      const file = join(output, name)
-      fs.writeFileSync(file, data, {flag: 'wx'})
-      fs.chmodSync(file, 0o644)
-    }
+    writeRelease(output, files)
+    writeWebsite(base, output, files)
+    writeHandbook(output, files)
   } catch (e) {
     fs.rmSync(output, {recursive: true})
     throw e
@@ -148,4 +192,4 @@ function stage(base, output, files) {
   return m
 }
 
-module.exports = {stage}
+module.exports = {stage, verify, prepare, writeRelease, writeWebsite, writeHandbook}

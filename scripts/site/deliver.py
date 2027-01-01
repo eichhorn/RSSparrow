@@ -35,7 +35,7 @@ def encode(path):
     return body
 
 
-def send(body):
+def post_signed(body):
     digest = hashlib.sha256(body).hexdigest()
     url = os.environ['ACTIONS_ID_TOKEN_REQUEST_URL']
     sep = '&' if '?' in url else '?'
@@ -43,9 +43,27 @@ def send(body):
     identity = read_json(request.Request(url, headers={
         'Authorization': 'Bearer ' + os.environ['ACTIONS_ID_TOKEN_REQUEST_TOKEN']
     }), 10)['value']
-    response = read_json(request.Request(ENDPOINT, data=body, headers={
+    return read_json(request.Request(ENDPOINT, data=body, headers={
         'Authorization': 'Bearer ' + identity, 'Content-Type': 'application/json'
     }), 85)
+
+
+def report(phase):
+    """Report a site job failure without sending logs, exception text or user input."""
+    if phase not in ('verify', 'build', 'deliver'):
+        raise ValueError('Invalid site failure phase')
+    body = json.dumps({'failure': phase}, separators=(',', ':')).encode('ascii')
+    try:
+        if post_signed(body) != {'status': 'reported'}:
+            raise ValueError('Unexpected notice receipt')
+    except (OSError, ValueError, KeyError):
+        raise SystemExit('Could not confirm the failure report. Inspect the Actions run.') from None
+    print('The site workflow acknowledged the failure report.')
+
+
+def send(body):
+    digest = hashlib.sha256(body).hexdigest()
+    response = post_signed(body)
     if response.get('status') != 'verified' or response.get('digest') != digest:
         raise ValueError('Live verification did not complete')
     return response
@@ -77,4 +95,7 @@ def main(folder):
 
 
 if __name__ == '__main__':
-    main(Path(sys.argv[1]))
+    if len(sys.argv) == 3 and sys.argv[1] == '--report':
+        report(sys.argv[2])
+    else:
+        main(Path(sys.argv[1]))
