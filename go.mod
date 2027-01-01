@@ -4,7 +4,7 @@ go 1.27.0
 
 require (
 	codeberg.org/readeck/go-readability/v2 v2.1.3
-	filippo.io/age v1.2.1
+	filippo.io/age v1.4.0
 	github.com/coreos/go-oidc/v3 v3.22.0
 	github.com/emersion/go-imap/v2 v2.0.0-beta.10
 	github.com/go-webauthn/webauthn v0.18.2
@@ -19,6 +19,7 @@ require (
 )
 
 require (
+	filippo.io/hpke v0.4.0 // indirect
 	github.com/andybalholm/cascadia v1.3.3 // indirect
 	github.com/boombuler/barcode v1.0.1-0.20190219062509-6c824513bacc // indirect
 	github.com/emersion/go-message v0.18.2 // indirect
