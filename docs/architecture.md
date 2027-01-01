@@ -14,7 +14,11 @@ Smart Rules AND literal case-insensitive title matching with existing conditions
 
 ## Feed decoding and discovery
 
-The Golem HTTPS feed root maps to the bundled all-news URL before the subscription check. Other paths and queries keep their meaning. Ordinary links to PHP feed selectors must meet the existing same-host, scheme and URL rules. Discovery still bounds directory traversal and candidate count.
+Interactive discovery defaults bare domains to HTTPS. Imported OPML entries still require absolute URLs. For the homepages of tagesschau, DER SPIEGEL, Golem.de, heise online and MIT Technology Review, discovery tries a known feed first and checks the website if that feed fails or has no articles. Explicit paths and queries take priority. The separate `rss.golem.de` root maps to the all-news RSS 2.0 feed during discovery and polling.
+
+HTML discovery ranks declared alternate feeds ahead of ordinary links. Ordinary links and directory traversal stay on the site or a recognized feed host within the same registrable domain. A pasted article can fall back to the homepage without forwarding its path or query. Discovery then tries common feed paths if needed.
+
+The 22-second search allows up to 16 candidate checks in addition to the submitted URL, with at most three concurrent probes. Large HTML pages contribute only their first 2,000,000 bytes for discovery. When several links redirect to the same feed, the chooser keeps the first matching link. The final redirect URL is used only for deduplication.
 
 Initial subscription checks and worker refreshes use the same feed decoder. A UTF-8 byte order mark takes priority over an XML declaration, then the HTTP charset supplies a fallback. The decoder normalizes supported legacy encodings to UTF-8 before validation and unmarshalling. The original and converted documents must each fit within 2,000,000 bytes.
 

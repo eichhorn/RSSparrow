@@ -4,7 +4,7 @@ package release
 import "strings"
 
 // The release checker requires this value to match VERSION before a build.
-const SourceVersion = "0.3.2"
+const SourceVersion = "0.3.2.1"
 
 func Channel() string {
 	_, suffix, ok := strings.Cut(Version, "-")

@@ -117,15 +117,17 @@ type Result struct {
 	Measure               Measurement
 	Title, ETag, Modified string
 	Articles              []Article
+	resolved              string // transient, for discovery deduplication only
 }
 
 var ErrInvalidFeed = errors.New("invalid feed document")
 
 // Keep new subscriptions and imported URLs consistent with Discover.
-// Only the bare feed host is an alias. Leave topic URLs and queries intact.
+// A feed host alias is also valid when polling an existing subscription.
 func canonicalFeedURL(address string) string {
-	if address == "https://rss.golem.de/" {
-		return "https://rss.golem.de/rss.php?feed=RSS2.0"
+	switch address {
+	case "https://rss.golem.de/", "http://rss.golem.de/":
+		return golemAll
 	}
 	return address
 }
@@ -169,6 +171,11 @@ func fetchMeasured(ctx context.Context, raw, etag, modified string) (Result, err
 	if err != nil {
 		return out, err
 	}
+	// A large homepage can still advertise feeds in its head. Inspect only
+	// the bounded prefix of unmistakable HTML. Never truncate an actual feed.
+	if len(data) > Limit && strings.HasPrefix(http.DetectContentType(data), "text/html") {
+		return out, &documentError{resp.Request.URL, data[:Limit]}
+	}
 	out.Title, out.Articles, err = parseFeed(data, resp.Request.URL.String(), resp.Header.Get("Content-Type"), &out.Measure)
 	if err != nil {
 		// Directory discovery reads the original HTML. An unknown page
@@ -187,6 +194,9 @@ func fetchMeasured(ctx context.Context, raw, etag, modified string) (Result, err
 		return out, &documentError{resp.Request.URL, data}
 	}
 	out.ETag, out.Modified = resp.Header.Get("ETag"), resp.Header.Get("Last-Modified")
+	if out.Measure.Redirect != "" {
+		out.resolved, _ = Normalize(resp.Request.URL.String())
+	}
 	return out, err
 }
 

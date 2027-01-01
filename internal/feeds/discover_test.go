@@ -24,7 +24,11 @@ func TestLiveDiscovery(t *testing.T) {
 	if os.Getenv("RSSPARROW_LIVE_TEST") != "yes" {
 		t.Skip("opt-in public network test")
 	}
-	for _, raw := range []string{"https://t3n.de/", "https://t3n.de/rss.xml", "https://t3n.de/sitemap_news.xml", "https://heise.de/", "https://go.dev/blog/feed.atom"} {
+	for _, raw := range []string{
+		"tagesschau.de", "spiegel.de", "golem.de", "https://golem.de", "http://heise.de",
+		"https://rss.golem.de/", "https://www.technologyreview.com/feed/",
+		"https://t3n.de/", "https://t3n.de/rss.xml", "https://t3n.de/sitemap_news.xml", "https://heise.de/", "https://go.dev/blog/feed.atom",
+	} {
 		address, out, err := Discover(context.Background(), raw)
 		var choices *Choices
 		if errors.As(err, &choices) && len(choices.Items) > 1 {

@@ -1,5 +1,9 @@
 # Roadmap
 
+## v0.3.2.1 · Website feed discovery
+
+Add a subscription with a bare domain or paste an article URL. RSSparrow checks known publisher feeds, looks for advertised links and tries the homepage if necessary. Direct topic feeds remain available.
+
 ## v0.3.2 · Feed compatibility
 
 Subscription checks and refreshes share encoding conversion and targeted CDATA recovery. The reader recognizes more directory links and reports feed errors more precisely.
