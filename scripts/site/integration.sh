@@ -19,8 +19,9 @@ docker run --name "$name" --network "$name" --network-alias n8n -d \
 docker cp workflow.json "$name:/tmp/workflow.json"
 for attempt in {1..60}; do
   if docker exec "$name" node -e "fetch('http://127.0.0.1:5678/healthz/readiness').then(r=>process.exit(r.ok?0:1))" 2>/dev/null; then
+    mkdir -p "$RUNNER_TEMP/site-output"
     docker run --rm --network "$name" --network-alias rssparrow-site \
-      -v "$PWD:/tests:ro" -w /tests "$name" python3 -B integration.py
+      -v "$RUNNER_TEMP/site-output:/verified:ro" -v "$PWD:/tests:ro" -w /tests "$name" python3 -B integration.py
     exit 0
   fi
   if [[ "$(docker inspect -f '{{.State.Running}}' "$name")" != true ]]; then break; fi
