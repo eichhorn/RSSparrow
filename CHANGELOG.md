@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.3.2.2 · Feed discovery and full-text cookies
+
+- Find feeds in nested RSS directories and on dedicated feed hosts. Check more common paths, including `/feed/` and `/?feed=rss2`, within the existing request limit.
+- Paste a public GitHub repository or its releases page in **Add feed** to check its `releases.atom` feed.
+- Choose publisher preferences in an [optional interactive preview](docs/browser.md). Test full-text extraction before saving. Manual entry remains available.
+- Default new full-text cookie preferences to **Unlimited**. Respect publisher expiry dates reported by the preview and keep the original deadlines of existing choices.
+
 ## v0.3.2.1 · Website feed discovery
 
 - Accept bare domains in **Add feed** and search **Discover** with a full website URL. Add DER SPIEGEL headlines alongside its politics feed.

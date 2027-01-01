@@ -238,6 +238,12 @@ dialog .shareTabs{display:flex;padding:3px;gap:4px;margin:0 0 16px;border:1px so
 #cookiePanel.browsing>:not(#browserView){display:none!important}
 dialog:has(#browserView){width:min(1000px,96vw)}
 #cookiePanel #startBrowser,#browserView button[data-op=save]{background:var(--active);border-radius:7px;line-height:1.35}
+#cookiePanel #startBrowser{width:100%;font-weight:600;min-height:44px}
+#cookiePanel #manualCookies{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
+#cookiePanel #manualCookies summary{color:var(--blue);cursor:pointer;padding:4px 0}
+#cookiePanel .cookieButtons{flex-wrap:wrap}
+#cookiePanel .cookieButtons button{flex:1 1 124px;white-space:normal}
+#cookiePanel #previewUnavailable{color:var(--copy)}
 #browserView img:not([hidden]){display:block;width:100%;height:auto;cursor:pointer;border-radius:6px;max-height:none}
 #browserView>div{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:flex-end}
 #browserView p{font-size:13px;line-height:1.45;margin:8px 0;color:var(--muted)}
@@ -245,7 +251,7 @@ dialog:has(#browserView){width:min(1000px,96vw)}
 #browserView button:first-child{margin-right:auto}
 
 #cookiePanel #browserView{display:block;width:100%;margin:0;min-width:0}
-#browserView>div button{flex:0 0 auto;min-width:36px}
+#browserView>div button{flex:0 0 auto;min-width:36px;max-width:100%;white-space:normal}
 #cookiePanel #browserView img:not([hidden]){width:min(100%,max(320px,calc((90dvh - 230px)*1.33333)));height:auto;margin:8px auto;aspect-ratio:4/3}
 #browserView>div{margin:8px 0 0}
 #browserView strong{overflow-wrap:anywhere}

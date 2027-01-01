@@ -586,7 +586,8 @@ async function run(){
   const data=r.request().postDataJSON();assert.equal(data.revision,revision);assert.equal(data.full,false)
   progress=data.fraction;return r.fulfill({json:{revision:++revision}})
  })
-  await page.route('**/api/v1/articles/812/fulltext',r=>r.fulfill({json:{cleanup:'labels',removed:2,html:'<figure><img alt="Landscape" src="/api/v1/articles/812/images/fixture"><figcaption>Test caption</figcaption></figure>'}}))
+  const articleFixture={cleanup:'labels',removed:2,html:'<figure><img alt="Landscape" src="/api/v1/articles/812/images/fixture"><figcaption>Test caption</figcaption></figure>'}
+  await page.route('**/api/v1/articles/812/fulltext',r=>r.fulfill({json:articleFixture}))
   await page.route('**/api/v1/articles/812/images/fixture',r=>r.fulfill({contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=','base64')}))
   await page.route('**/api/v1/articles/812/preview',r=>r.fulfill({contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=','base64')}))
   // The split reader previews the leading row without an explicit open.
@@ -682,23 +683,49 @@ async function run(){
  await page.keyboard.press('Escape')
  await page.click('#articleMenu');await page.keyboard.press('Escape')
   await page.route('**/api/v1/articles/812/fulltext',r=>r.fulfill({status:422,json:{error:'consent_required'}}),{times:1})
- await page.route('**/api/v1/feeds/*/consent',r=>r.fulfill({json:{hosts:{'example.invalid':812},configured:false,available:true,browser:true}}))
+ const consentFixture={hosts:{'example.invalid':812},configured:false,available:true,browser:true}
+ let manualSaves=0,freshReads=0
+ await page.route('**/api/v1/feeds/*/consent',r=>{
+  if(r.request().method()==='POST'){
+   manualSaves++
+   assert.deepEqual(r.request().postDataJSON(),{host:'example.invalid',values:{news_consent:'test'},days:0})
+   return r.fulfill({json:{ok:true}})
+  }
+  return r.fulfill({json:consentFixture})
+ })
+ await page.route('**/api/v1/articles/812/fulltext?fresh=1',r=>{
+  freshReads++
+  return r.fulfill({json:articleFixture})
+ })
  await page.click('#reader .more')
  await page.waitForSelector('#articleConsent')
  assert.ok(await page.locator('#reader .copy p').isVisible())
  await page.click('#articleConsent')
  await page.waitForSelector('#cookieHost')
  assert.equal(await page.inputValue('#cookieHost'),'example.invalid')
+ assert.equal(await page.inputValue('#cookieDays'),'0')
+ assert.equal(await page.isVisible('#cookieRows'),false)
  assert.equal(await page.locator('#cookieRows input[type=password]').count(),1)
  const browserOps=[]
+ const screen={status:'ready',image:'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII='}
+ let unavailable=true
  await page.route('**/api/v1/feeds/*/consent/browser',r=>{
   const body=r.request().postDataJSON()
   browserOps.push(body.op)
   assert.equal(body.host,'example.invalid')
   assert.equal(String(body.article),'812')
+  assert.equal(body.days,0)
   assert.ok(!body.url&&!body.values)
-  return r.fulfill({json:body.op==='open'?{status:'ready',image:'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII='}:{status:body.op==='test'?'verified':'closed'}})
+  if(body.op==='click')assert.ok(body.x>=0&&body.x<960&&body.y>=0&&body.y<720)
+  if(unavailable&&body.op==='open'){
+   unavailable=false
+   return r.fulfill({json:{status:'unavailable'}})
+  }
+  return r.fulfill({json:['open','click'].includes(body.op)?screen:{status:({save:'saved',test:'verified',close:'closed'})[body.op]}})
  })
+ await page.click('#startBrowser')
+ await page.waitForSelector('#cookieResult:text("Reopen the preview")')
+ assert.equal(await page.locator('#browserView').count(),0)
  await page.click('#startBrowser')
  await page.waitForSelector('#browserView img:not([hidden])')
  assert.equal(await page.locator('#browserView').evaluate(el=>getComputedStyle(el).display),'block')
@@ -706,8 +733,22 @@ async function run(){
  await page.waitForFunction(()=>document.querySelector('#browserView').textContent.includes('Not saved yet'))
  await page.click('#browserView [data-op=close]')
  await page.waitForSelector('#startBrowser')
- assert.deepEqual(browserOps.slice(0,2),['open','test'])
+ assert.deepEqual(browserOps.filter(op=>op!=='close'),['open','open','test'])
  assert.ok(!browserOps.includes('save'))
+ await page.click('#startBrowser')
+ await page.click('#browserView img:not([hidden])')
+ await page.click('#browserView [data-op=save]')
+ await page.waitForSelector('#reader .fullArticle')
+ assert.deepEqual(browserOps.filter(op=>op!=='close').slice(-3),['open','click','save'])
+ assert.equal(freshReads,1)
+ assert.equal(manualSaves,0)
+ // The manual setup stays usable without the optional preview service.
+ Object.assign(consentFixture,{host:'example.invalid',active:true,configured:true,until:0,browser:false})
+ await page.evaluate(()=>consentPanel(entries[current][0],()=>dialog.close(),entries[current]))
+ assert.match(await page.textContent('.cookieState'),/Active · unlimited/)
+ assert.equal(await page.locator('#startBrowser').count(),0)
+ assert.ok(await page.isVisible('#previewUnavailable'))
+ assert.ok(await page.isVisible('#cookieRows'))
  let draftChecked=false
  await page.route('**/api/v1/articles/812/fulltext?probe=1',r=>{
   draftChecked=!!r.request().postData()
@@ -727,11 +768,16 @@ async function run(){
  await page.click('#testCookies')
  await page.waitForFunction(()=>document.querySelector('#cookieResult').textContent.includes('Unsaved test'))
  assert.ok(draftChecked)
- await page.route('**/api/v1/articles/812/fulltext?probe=1',r=>r.fulfill({json:{status:'extracted'}}),{times:1})
+ await page.route('**/api/v1/articles/812/fulltext?probe=1',r=>r.fulfill({json:{status:'consent_required'}}),{times:1})
+ await page.click('#saveCookies')
+ await page.waitForSelector('#cookieResult:text("Cookie choice required")')
+ assert.equal(manualSaves,0)
  await page.click('#saveCookies')
  await page.waitForSelector('dialog[open]',{state:'hidden',timeout:5000})
   const picture=page.locator('.fullArticle img')
   await picture.evaluate(img=>img.decode())
+  assert.equal(freshReads,2)
+  assert.equal(manualSaves,1)
   assert.equal(await page.locator('.fullArticle figcaption').innerText(),'Test caption')
   await picture.click()
   await page.waitForSelector('dialog.zoomImage[open] img')

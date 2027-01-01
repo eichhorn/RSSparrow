@@ -29,7 +29,7 @@ For a worked example, see [Compose and Traefik](traefik.md) with an optional [SM
 | RSSPARROW_WORKERS | Feed refresh concurrency, 1 to 16. Begin at 3 and check publisher errors before increasing. |
 | RSSPARROW_PRECACHE_DEFAULT | Default server preloading for unread articles, true. |
 | RSSPARROW_OFFLINE_DEFAULT | Default device copies, true. Consider false on shared computers. Existing preferences take precedence. |
-| RSSPARROW_BROWSER | 1 enables the optional browser integration. Requires its separate runtime. Leave unset for normal installs. |
+| RSSPARROW_BROWSER | The [optional Compose overlay](browser.md) sets this to 1 on the API and connects it to the isolated browser and gateway for full-text cookie previews. Leave unset for manual entry only. |
 | PGHOST / PGPORT | PostgreSQL endpoint, db and 5432 on the internal network. |
 | PGDATABASE / PGUSER | Database and application role, normally rssparrow. The guest database is reserved. |
 | PGSSLMODE | Bundled isolated network uses disable. Use certificate verification with remote PostgreSQL. |

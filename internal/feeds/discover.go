@@ -63,6 +63,15 @@ func feedAnchor(base, u *url.URL) bool {
 	if strings.HasSuffix(name, ".rss") || strings.HasSuffix(name, ".atom") {
 		return true
 	}
+	// Within an RSS directory the final segment may just name a topic.
+	// Dedicated feed hosts also publish extensionless /<channel>/index links.
+	parent := strings.ToLower(path.Base(path.Dir(strings.TrimSuffix(u.Path, "/"))))
+	if (parent == "rss" || parent == "feeds") && (path.Ext(name) == "" || path.Ext(name) == ".xml") {
+		return true
+	}
+	if name == "index" && strings.HasPrefix(strings.ToLower(u.Hostname()), "feeds.") {
+		return true
+	}
 	if strings.HasSuffix(name, ".xml") && (strings.Contains(name, "rss") || strings.Contains(name, "atom") || strings.Contains(name, "feed") || strings.Contains(name, "news") && strings.Contains(name, "sitemap")) {
 		return true
 	}
@@ -245,6 +254,20 @@ func discoverWith(ctx context.Context, raw string, fetch feedFetch) (string, Res
 		return "", Result{}, ErrNoFeed
 	}
 	address = canonicalFeedURL(address)
+	// Repository homepages can advertise unrelated activity feeds. Validate
+	// the release feed directly and never fall back to the hosting site's root.
+	if releases := releaseFeed(address); releases != "" {
+		address = releases
+		result, err := fetch(ctx, address, "", "")
+		if err == nil && len(result.Articles) == 0 {
+			err = ErrEmpty
+		}
+		var page *documentError
+		if errors.As(err, &page) {
+			err = ErrNoFeed
+		}
+		return address, result, err
+	}
 	search := discovery{fetch: fetch, seen: map[string]bool{address: true}, resolved: make(map[string]bool), remaining: 2 * maxCandidates}
 	if hint := homepageFeed(address); hint != "" {
 		search.seen[hint] = true
@@ -290,11 +313,21 @@ func discoverWith(ctx context.Context, raw string, fetch feedFetch) (string, Res
 		}
 	}
 	if len(search.choices.Items) == 0 && home != "" {
-		var paths []string
-		for _, suffix := range []string{"feed", "rss.xml", "atom.xml", "feed.xml", "rss", "index.xml", "feed.json", "sitemap_news.xml"} {
-			paths = append(paths, home+suffix)
+		// Stop after the first successful group. A server may distinguish
+		// /feed from /feed/ even if it redirects most other trailing slashes.
+		for _, group := range [][]string{
+			{"feed/", "feed", "rss.xml", "atom.xml", "feed.xml", "rss", "index.xml", "feed.json"},
+			{"?feed=rss2", "feed/atom/", "blog/index.xml", "rss/index.xml", "rss/news/", "topnews.rss", "rss/artikel.feed.xml", "sitemap_news.xml"},
+		} {
+			var paths []string
+			for _, suffix := range group {
+				paths = append(paths, home+suffix)
+			}
+			search.check(ctx, base, paths, false)
+			if len(search.choices.Items) != 0 || search.remaining == 0 {
+				break
+			}
 		}
-		search.check(ctx, base, paths, false)
 	}
 	switch len(search.choices.Items) {
 	case 0:

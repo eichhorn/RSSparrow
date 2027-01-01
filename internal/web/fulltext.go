@@ -18,7 +18,10 @@ func (s *Server) fulltext(w http.ResponseWriter, r *http.Request, a actor) error
 	var feed, mode string
 	var precache bool
 	var c feeds.Consent
-	if err := s.db.QueryRowContext(ctx, "SELECT a.url,a.feed,f.url,CASE WHEN f.ad_policy='off' THEN f.cleanup ELSE f.ad_policy END,f.precache,CASE WHEN f.access_mode='subscriber' THEN f.subscriber_data END,CASE WHEN f.consent_until>now() THEN f.consent_data END FROM articles a JOIN feeds f ON f.id=a.feed AND f.owner=a.owner WHERE a.owner=$1 AND a.id=$2", a.ID, resourceID(r)).Scan(&address, &feedID, &feed, &mode, &precache, &private, &sealed); err != nil {
+	if err := s.db.QueryRowContext(ctx, `SELECT a.url,a.feed,f.url,CASE WHEN f.ad_policy='off' THEN f.cleanup ELSE f.ad_policy END,f.precache,
+ CASE WHEN f.access_mode='subscriber' THEN f.subscriber_data END,
+ CASE WHEN f.consent_until IS NULL OR f.consent_until>now() THEN f.consent_data END
+ FROM articles a JOIN feeds f ON f.id=a.feed AND f.owner=a.owner WHERE a.owner=$1 AND a.id=$2`, a.ID, resourceID(r)).Scan(&address, &feedID, &feed, &mode, &precache, &private, &sealed); err != nil {
 		return err
 	}
 	if precache && len(private) == 0 && r.URL.Query().Get("probe") != "1" && r.URL.Query().Get("cleanup") != "off" && r.URL.Query().Get("fresh") != "1" {

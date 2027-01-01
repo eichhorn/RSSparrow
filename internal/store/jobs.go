@@ -23,7 +23,9 @@ func Claim(ctx context.Context, db *sql.DB) (Job, error) {
     WHERE u.enabled AND f.url NOT LIKE 'https://newsletter.invalid/%' AND NOT f.paused AND due<=now() AND (lease IS NULL OR lease<=now())
     ORDER BY due,f.id LIMIT 1 FOR UPDATE OF f SKIP LOCKED
    )
-   UPDATE feeds f SET consent_data=CASE WHEN consent_until>now() THEN consent_data END,consent_until=CASE WHEN consent_until>now() THEN consent_until END, generation=generation+1,lease=now()+interval '2 minutes'
+   UPDATE feeds f SET consent_data=CASE WHEN consent_until IS NULL OR consent_until>now() THEN consent_data END,
+    consent_until=CASE WHEN consent_until>now() THEN consent_until END,
+    generation=generation+1,lease=now()+interval '2 minutes'
    FROM candidate c WHERE f.id=c.id
    RETURNING f.id,owner,generation,url,coalesce(etag,''),coalesce(modified,'')`).
 		Scan(&j.ID, &j.Owner, &j.Generation, &j.URL, &j.ETag, &j.Modified)

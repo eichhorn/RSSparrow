@@ -2,12 +2,29 @@ package feeds
 
 import (
 	"net/url"
+	"regexp"
 	"strings"
 
 	"golang.org/x/net/publicsuffix"
 )
 
 const golemAll = "https://rss.golem.de/rss.php?feed=RSS2.0"
+
+// Only public repository roots and their release list imply release updates.
+// Other paths (including explicit feeds) and query strings keep their meaning.
+var repositoryURL = regexp.MustCompile(`^https?://github\.com/([a-zA-Z0-9][a-zA-Z0-9-]{0,38})/([a-zA-Z0-9_.-]{1,100})(/releases)?/?$`)
+
+func releaseFeed(address string) string {
+	m := repositoryURL.FindStringSubmatch(address)
+	if m == nil {
+		return ""
+	}
+	repo := strings.TrimSuffix(m[2], ".git")
+	if repo == "" || repo == "." || repo == ".." || strings.HasSuffix(repo, ".atom") {
+		return ""
+	}
+	return "https://github.com/" + m[1] + "/" + repo + "/releases.atom"
+}
 
 // Shorthand is accepted only for discovery. Feed URLs in documents and
 // imported subscriptions still go through the ordinary strict URL checks.
