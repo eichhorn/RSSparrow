@@ -19,3 +19,11 @@ for(const file of readdirSync(dir).filter(name=>name.endsWith('.html'))){
 }
 assert.ok(count>0)
 console.log('Verified '+count+' code blocks against their Markdown sources.')
+for(const file of readdirSync(dir).filter(name=>name.endsWith('.html'))){
+  const html=readFileSync(dir+'/'+file,'utf8')
+  assert.equal((html.match(/class="theme"/g)||[]).length,1,file)
+  for(const [,target,anchor] of html.matchAll(/href="([\w-]+\.html)(?:#([\w-]+))?"/g)){
+    const linked=readFileSync(dir+'/'+target,'utf8')
+    if(anchor)assert.ok(linked.includes('id="'+anchor+'"'),file+' → '+target+'#'+anchor)
+  }
+}

@@ -45,6 +45,8 @@ For the base source stack run `sh scripts/init-secrets.sh`, then `docker compose
 
 [Read later](docs/read-later.md) is local by default. For optional Instapaper export, open **Settings → Reading → Instapaper**. An administrator follows the [one-time setup guide](docs/read-later.md#register-the-application-as-an-administrator) for this installation. Each reader then chooses **Connect** to authorize their own account. The installation communicates directly with Instapaper.
 
+For reverse proxy installations, see the [file layout](docs/file-layout.md) and [Traefik Compose guide](docs/traefik.md).
+
 ## Development
 
 Read [Contributing](CONTRIBUTING.md) to prepare a pull request or generate the handbook. The hosted [shared demo source](https://github.com/eichhorn/RSSparrow/tree/demo/0.3.0-16) includes one-click guest access and daily resets. Use sample data only.
@@ -53,4 +55,4 @@ Read [Contributing](CONTRIBUTING.md) to prepare a pull request or generate the h
 - [Review, release channels and versioning](docs/releases.md)
 - [Operator and licensing checklist](docs/notices.md)
 
-Third-party notices are available [for the reader](internal/web/static/notices.txt) and [for the icons](internal/web/static/lucide.txt). Original RSSparrow software is licensed under [GNU AGPL version 3 only](LICENSE) (SPDX AGPL-3.0-only). Copyright © 2026 Martin Eichhorn. Distributed without warranty. Website content and photographs are separate.
+Third-party notices are available [for the reader](internal/web/static/notices.txt) and [for the icons](internal/web/static/lucide.txt). Original RSSparrow software is licensed under [GNU AGPL version 3 only](LICENSE) (SPDX AGPL-3.0-only). Copyright © 2027 Martin Eichhorn. Distributed without warranty. Website content and photographs are separate.

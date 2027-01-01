@@ -12,6 +12,8 @@ The web app and feed hub live on the same server. PostgreSQL holds your library,
 | Build from source | Check out the release tag. Follow [First administrator](first-run.md) for automatic or host-managed secrets. |
 | Contribute or run a disposable guest instance | Use a development revision and [release channels](releases.md). |
 
+See the [file layout](file-layout.md), inspect the [complete release Compose file](compose.md) or follow the [Traefik walkthrough](traefik.md) for a public hostname.
+
 ## Start on a Linux server
 
 Use amd64 or arm64, Docker Engine, Compose 2.23.1 or later and an unused port 8080. Check that Docker can reach GHCR and Docker Hub. No GitHub account is required for public images.

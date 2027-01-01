@@ -1,5 +1,25 @@
+const theme=document.querySelector('.theme')
+const root=document.documentElement
+const systemTheme=matchMedia('(prefers-color-scheme: dark)')
+function updateTheme(){
+ const dark=root.dataset.theme?root.dataset.theme==='dark':systemTheme.matches
+ theme.setAttribute('aria-pressed',String(dark))
+ theme.title=dark?'Switch to light mode':'Switch to dark mode'
+}
+theme.onclick=()=>{
+ root.dataset.theme=theme.getAttribute('aria-pressed')==='true'?'light':'dark'
+ try{localStorage.setItem('rssparrow.docs.theme',root.dataset.theme)}catch{}
+ updateTheme()
+}
+updateTheme()
+systemTheme.addEventListener('change',updateTheme)
 const field=document.querySelector('nav input')
-field.oninput=()=>document.querySelectorAll('nav a').forEach(x=>x.hidden=!x.textContent.toLowerCase().includes(field.value.trim().toLowerCase()))
+field.oninput=()=>{
+ for(const group of document.querySelectorAll('nav section')){
+  for(const link of group.querySelectorAll('a'))link.hidden=!link.textContent.toLowerCase().includes(field.value.trim().toLowerCase())
+  group.hidden=!group.querySelector('a:not([hidden])')
+ }
+}
 for(const block of document.querySelectorAll('.snippet')){
  const button=document.createElement('button')
  const code=block.querySelector('code')

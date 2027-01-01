@@ -9,6 +9,8 @@ RSSPARROW_PORT=8080
 RSSPARROW_WORKERS=3
 ```
 
+For a worked example, see [Compose and Traefik](traefik.md) with an optional [SMTP secret](traefik.md#optional-smtp-secret). A nonempty RSSPARROW_SMTP_HOST makes the environment authoritative for mail settings.
+
 ## Deployment and service
 
 | Variable | Meaning |

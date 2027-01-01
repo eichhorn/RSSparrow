@@ -49,9 +49,10 @@ function regionalPage(){
  function field(key,label,choices){
   return '<label class="settingRow regionalField"><span>'+label+'</span><select id="region-'+key+'" data-region="'+key+'">'+choices.map(([value,name])=>'<option value="'+esc(value)+'" '+(value===state[key]?'selected':'')+'>'+esc(name)+'</option>').join('')+'</select></label>'
  }
+ const year=new Date().getFullYear()
  const sample=Math.floor(Date.now()/1000)-7200
  settingsFrame('regional',field('lang',tr('Sprache','Language'),[['de','Deutsch'],['en','English']])+
-  field('dateStyle',tr('Datumsformat','Date format'),[['auto',auto],['dmy','26.12.2026'],['mdy','12/26/2026'],['iso','2026-12-26'],['short',tr('26. Dez. 2026','Dec 26, 2026')],['long',tr('26. Dezember 2026','December 26, 2026')]])+
+  field('dateStyle',tr('Datumsformat','Date format'),[['auto',auto],['dmy',`26.12.${year}`],['mdy',`12/26/${year}`],['iso',`${year}-12-26`],['short',tr(`26. Dez. ${year}`,`Dec 26, ${year}`)],['long',tr(`26. Dezember ${year}`,`December 26, ${year}`)]])+
   field('clock',tr('Uhrzeitformat','Time format'),[['auto',auto],['h23','14:00'],['h12','2 PM']])+
   field('zone',tr('Zeitzone','Time zone'),[['',tr('Gerät','Device')+' · '+device],...Array.from(zones).sort().map(z=>[z,z.replaceAll('_',' ')])])+
   field('stamp',tr('Zeitangaben','Timestamps'),[['absolute',tr('Absolut','Absolute')],['relative',tr('Relativ','Relative')],['smart',tr('Relativ für 24 Stunden','Relative for 24 hours')]])+

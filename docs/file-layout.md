@@ -1,0 +1,74 @@
+# File layout
+
+Start with the files you downloaded. A release stores credentials in Docker volumes. A source checkout can use a private directory on the host. Identify your installation before you move or back up anything.
+
+## Release installation
+
+After [downloading the release](install.md#start-on-a-linux-server), keep one directory per instance. The example below includes the optional [Traefik configuration](traefik.md).
+
+```text
+rssparrow/
+  compose.yaml             Verified release definition
+  image.txt                Pinned image reference
+  SHA256SUMS               Checksums for the two release files
+  .env                     Hostname and non-secret settings
+  compose.override.yaml    Optional local proxy settings
+  compose.mail.yaml        Optional SMTP configuration
+  secrets/
+    smtp_password          Only for the optional mail example
+```
+
+Docker Compose reads the default override automatically. If you pass an explicit `-f`, list every file in order. Run commands from this directory. The release sets the project name to `rssparrow-quickstart`. Separate directories alone do **not** isolate two copies. For a second instance use a distinct project name, router, hostname and host port. Keep the original project name on upgrades.
+
+## Where the data lives
+
+| Volume | Container path | What to preserve |
+| --- | --- | --- |
+| pgdata | db → /var/lib/postgresql | PostgreSQL 18 cluster. Use a consistent database backup. |
+| db-auth | db → /run/dbinit/db_password | PostgreSQL administrator password. |
+| app-auth | db, migrate, api and worker → /run/secrets/app_password | Database login for the application role. |
+| api-auth | api → /run/initial | Binary mail key and first administrator setup code. |
+
+The one-time init service writes the three credential volumes. Application services mount their credentials read-only. The worker does not need the setup code. The optional SMTP example mounts a separate password file only in the API.
+
+Run these commands to see the resolved project resources without printing secret contents.
+
+```sh
+docker compose ls
+docker compose config --volumes
+docker compose ps -a
+docker volume ls --filter label=com.docker.compose.project=rssparrow-quickstart
+```
+
+Change the filter if you chose a custom project name. If an existing site unexpectedly shows the first administrator form, stop and check the project and volumes before creating another account.
+
+## Building from source
+
+In a checkout, the root compose.yaml uses host-managed files. The [initialization script](../scripts/init-secrets.sh) creates missing files and preserves existing ones. Run it from the repository root with OpenSSL installed.
+
+```sh
+sh scripts/init-secrets.sh
+docker compose config -q
+```
+
+| Path in the checkout | Purpose |
+| --- | --- |
+| secrets/db_password | PostgreSQL administrator password |
+| secrets/app_password | Application database password |
+| secrets/setup_code | First administrator verification |
+| secrets/mail_key | Exactly 32 binary bytes. Preserve the original key. |
+| secrets/smtp_password | Empty placeholder until SMTP authentication is configured |
+| compose.first-run.yaml | Alternative standalone source stack with generated volumes |
+| deploy/quickstart/compose.yaml | Rolling stable registry template |
+| compose.oidc.yaml | Optional identity provider overlay for the source stack |
+
+Keep the secrets directory owner-only. The script makes individual files readable to container users inside that private directory. Never commit it, share it with a web server or put live values in copied examples.
+
+## Before moving servers
+
+1. Record the project name, image digest, network names and all Compose inputs.
+2. Take a consistent PostgreSQL backup and protect the matching credentials and encryption key in an encrypted backup. Keep recovery keys separately.
+3. Restore into an isolated project first. Check sign-in, subscriptions and saved articles before moving traffic.
+4. Keep the original volumes until the new instance is verified. Avoid `docker compose down -v` on any instance you want to keep.
+
+Continue to [Compose and Traefik](traefik.md) or [first administrator](first-run.md).
