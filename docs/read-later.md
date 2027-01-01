@@ -27,7 +27,7 @@ Keep a separate Owner Only application for local development if you need both mo
 4. Save the registration. Store the client secret securely when Instapaper shows it. It is displayed only once. The Consumer Key supplies the client ID and the Consumer Secret supplies the client secret.
 5. Return to RSSparrow, enter both values in the guide and save the application. The instance is ready for a personal connection. The first successful authorization verifies these credentials.
 
-The supplied Compose stacks provide the encryption key through `RSSPARROW_MAIL_KEY_FILE`. Keep that key safe when restoring or moving the instance. Keep client secrets out of images, repositories and Compose files. Exclude callback queries, tokens, form bodies and authorization headers from logs.
+The supplied Compose stacks provide the encryption key through `RSSPARROW_APP_ENCRYPTION_KEY_FILE`. Keep that key safe when restoring or moving the instance. Keep client secrets out of images, repositories and Compose files. Exclude callback queries, tokens, form bodies and authorization headers from logs.
 
 ### Connect a personal account
 

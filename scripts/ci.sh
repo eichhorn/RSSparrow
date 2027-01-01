@@ -21,6 +21,7 @@ unset RSSPARROW_SMTP_HOST RSSPARROW_SMTP_ENABLED RSSPARROW_ADDITIONAL_ORIGIN RSS
 sh scripts/init-secrets.sh
 docker compose config -q
 for variant in quickstart beta dev demo; do docker compose -f "deploy/$variant/compose.yaml" config -q; done
+RSSPARROW_OIDC_ISSUER=https://issuer.example.org RSSPARROW_OIDC_CLIENT_ID=reader RSSPARROW_OIDC_USER_GROUP=reserved docker compose --env-file deploy/production/.env.example -f deploy/production/compose.yaml config -q
 docker compose -f compose.first-run.yaml config -q
 docker compose -f compose.yaml -f compose.backup.yaml config -q
 RSSPARROW_IMAP_OWNER=1 RSSPARROW_IMAP_HOST=mail.invalid RSSPARROW_IMAP_USER=reader docker compose -f compose.yaml -f compose.imap.yaml config -q

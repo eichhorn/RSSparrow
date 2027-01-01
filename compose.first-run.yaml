@@ -69,7 +69,7 @@ services:
     environment:
       <<: *runtime
       RSSPARROW_AI_LOCAL_URL: "${RSSPARROW_AI_LOCAL_URL:-}"
-      RSSPARROW_MAIL_KEY_FILE: /run/initial/mail_key
+      RSSPARROW_APP_ENCRYPTION_KEY_FILE: /run/initial/app_encryption_key
       RSSPARROW_FIRST_RUN: "true"
       RSSPARROW_SETUP_LOOPBACK: "${RSSPARROW_BIND:-127.0.0.1}"
       RSSPARROW_SETUP_CODE_FILE: /run/initial/setup_code

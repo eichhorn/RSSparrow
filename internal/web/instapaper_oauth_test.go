@@ -77,7 +77,7 @@ func TestInstapaperOAuthPostgreSQL(t *testing.T) {
 	if err := os.WriteFile(file, key, 0600); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("RSSPARROW_MAIL_KEY_FILE", file)
+	t.Setenv("RSSPARROW_APP_ENCRYPTION_KEY_FILE", file)
 
 	const origin = "https://reader.example.org"
 	const base = origin + "/demo/api/v1/"
@@ -264,12 +264,12 @@ func TestInstapaperOAuthPostgreSQL(t *testing.T) {
 		t.Fatal("another user disconnected this account")
 	}
 	// A missing encryption key must not expose the linked identity or trap the user.
-	t.Setenv("RSSPARROW_MAIL_KEY_FILE", "")
+	t.Setenv("RSSPARROW_APP_ENCRYPTION_KEY_FILE", "")
 	if got := status(reader); got.Storage || !got.Connected || got.Username != "" {
 		t.Fatal("unexpected linked account state without an encryption key")
 	}
 	request(reader, "DELETE", "instapaper", struct{}{}, 200, nil)
-	t.Setenv("RSSPARROW_MAIL_KEY_FILE", file)
+	t.Setenv("RSSPARROW_APP_ENCRYPTION_KEY_FILE", file)
 	if status(reader).Connected || status(admin).Connections != 0 {
 		t.Fatal("disconnect left a stored link")
 	}

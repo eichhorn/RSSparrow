@@ -13,11 +13,19 @@ const init = () => spawnSync('sh', [path.join(__dirname, 'init-secrets.sh')], { 
 function checkSecrets() {
   assert.equal(init().status, 0)
   assert.equal(fs.statSync(file('.')).mode & 0o777, 0o700)
-  const names = ['db_password', 'app_password', 'mail_key', 'smtp_password', 'setup_code']
+  const names = ['db_password', 'app_password', 'app_encryption_key', 'smtp_password', 'setup_code']
   const original = names.map(name => fs.readFileSync(file(name)))
   assert.ok(/^[a-f0-9]{64}$/.test(original.at(-1)))
   assert.equal(init().status, 0)
   names.forEach((name, i) => assert.ok(fs.readFileSync(file(name)).equals(original[i]), name))
+
+  fs.renameSync(file('app_encryption_key'), file('mail_key'))
+  assert.equal(init().status, 0)
+  assert.ok(fs.readFileSync(file('app_encryption_key')).equals(original[2]))
+  fs.unlinkSync(file('mail_key'))
+  fs.writeFileSync(file('mail_key'), Buffer.alloc(32))
+  assert.notEqual(init().status, 0)
+  fs.unlinkSync(file('mail_key'))
 
   // An existing source installation may have credentials but no setup code.
   fs.unlinkSync(file('setup_code'))

@@ -21,13 +21,20 @@ test "$(tr -d '[:space:]' < secrets/setup_code | wc -c)" -ge 24 || {
 }
 
 # Only the API mounts these files. The containing directory is owner-only.
-if [ ! -e secrets/mail_key ]; then
- tmp=$(mktemp secrets/.mail.XXXXXX)
+if [ -e secrets/mail_key ]; then
+ test "$(wc -c < secrets/mail_key)" -eq 32
+ if [ ! -e secrets/app_encryption_key ]; then
+  ln secrets/mail_key secrets/app_encryption_key
+ fi
+ cmp -s secrets/mail_key secrets/app_encryption_key || { echo "Conflicting encryption keys" >&2; exit 1; }
+fi
+if [ ! -e secrets/app_encryption_key ]; then
+ tmp=$(mktemp secrets/.key.XXXXXX)
  openssl rand 32 > "$tmp"
  chmod 444 "$tmp"
- mv "$tmp" secrets/mail_key
+ mv "$tmp" secrets/app_encryption_key
 fi
-test "$(wc -c < secrets/mail_key)" -eq 32
+test "$(wc -c < secrets/app_encryption_key)" -eq 32
 if [ ! -e secrets/smtp_password ]; then
  (set -C; : > secrets/smtp_password)
  chmod 444 secrets/smtp_password

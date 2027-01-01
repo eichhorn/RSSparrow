@@ -58,7 +58,7 @@ services:
     environment:
       <<: *runtime
       RSSPARROW_AI_LOCAL_URL: "${RSSPARROW_AI_LOCAL_URL:-}"
-      RSSPARROW_MAIL_KEY_FILE: /run/secrets/mail_key
+      RSSPARROW_APP_ENCRYPTION_KEY_FILE: /run/secrets/app_encryption_key
       RSSPARROW_FIRST_RUN: "${RSSPARROW_FIRST_RUN:-true}"
       RSSPARROW_SETUP_LOOPBACK: "${RSSPARROW_BIND:-127.0.0.1}"
       RSSPARROW_SETUP_CODE_FILE: /run/secrets/setup_code
@@ -71,7 +71,7 @@ services:
       RSSPARROW_SMTP_REPLY: "${RSSPARROW_SMTP_REPLY:-}"
       RSSPARROW_SMTP_USER: "${RSSPARROW_SMTP_USER:-}"
       RSSPARROW_SMTP_PASSWORD_FILE: /run/secrets/smtp_password
-    secrets: [app_password, mail_key, smtp_password, setup_code]
+    secrets: [app_password, app_encryption_key, smtp_password, setup_code]
     command: ["serve"]
     ports:
       - "${RSSPARROW_BIND:-127.0.0.1}:${RSSPARROW_PORT:-8080}:8080"
@@ -99,8 +99,8 @@ networks:
 secrets:
   setup_code:
     file: ./secrets/setup_code
-  mail_key:
-    file: ./secrets/mail_key
+  app_encryption_key:
+    file: ./secrets/app_encryption_key
   smtp_password:
     file: ./secrets/smtp_password
   db_password:

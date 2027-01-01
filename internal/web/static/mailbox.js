@@ -44,7 +44,7 @@ async function imapPage69(){
  try{
  const res=await request(path+(op?'/'+op:''),op?'POST':'PATCH',body)
  if(panel.isConnected)await render(op?inboxStatus69(res):l('Gespeichert','Saved'))
- }catch(err){status.textContent=err.code==='imap_busy'?l('Abruf läuft. Später erneut versuchen.','Busy. Try again shortly.'):l('Einstellungen, Passwort und Mail-Schlüssel prüfen.','Check settings, password and mail key.')}
+ }catch(err){status.textContent=err.code==='imap_busy'?l('Abruf läuft. Später erneut versuchen.','Busy. Try again shortly.'):l('Einstellungen, Passwort und App-Verschlüsselungsschlüssel prüfen.','Check settings, password and application encryption key.')}
  finally{form.inert=false;target.disabled=false}
  }
  form.onsubmit=e=>{e.preventDefault();const obj=Object.fromEntries(new FormData(form));obj.Port=Number(obj.Port);obj.Active=form.elements.Active.checked;run('',obj)}

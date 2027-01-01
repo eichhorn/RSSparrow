@@ -126,11 +126,11 @@ func TestPostgreSQL(t *testing.T) {
 	login("first", "Admin")
 	call("GET", "admin/users", "", 200)
 	t.Setenv("RSSPARROW_SMTP_HOST", "")
-	keyPath := t.TempDir() + "/mail_key"
+	keyPath := t.TempDir() + "/app_encryption_key"
 	if err := os.WriteFile(keyPath, []byte(secret[:32]), 0600); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("RSSPARROW_MAIL_KEY_FILE", keyPath)
+	t.Setenv("RSSPARROW_APP_ENCRYPTION_KEY_FILE", keyPath)
 	call("GET", "admin/mail", "", 200)
 	conf, _ := json.Marshal(mailConfig{Host: "relay.invalid", Mode: "tls", Port: 465, User: "sender", Password: secret, From: "test@example.invalid"})
 	call("PATCH", "admin/mail", string(conf), 200)

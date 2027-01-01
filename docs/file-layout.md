@@ -1,5 +1,11 @@
 # File layout
 
+## Key migration
+
+Back up the original key with the database before changing templates. For existing file-based deployments run `sh scripts/init-secrets.sh` from the project root after verifying the original secrets directory. For generated volumes use the updated init service with the original project and original volumes before starting the API. Both initializers preserve an existing mail_key by linking it to app_encryption_key and reject conflicting contents. If the original is missing, restore the backup first.
+
+The [production example](../deploy/production/README.md) uses one Compose file, a local environment, a read-only SQL file, individually mounted secrets and an explicitly named external database volume.
+
 Start with the files you downloaded. A release stores credentials in Docker volumes. A source checkout can use a private directory on the host. Identify your installation before you move or back up anything.
 
 ## Release installation
@@ -27,7 +33,7 @@ Docker Compose reads the default override automatically. If you pass an explicit
 | pgdata | db → /var/lib/postgresql | PostgreSQL 18 cluster. Use a consistent database backup. |
 | db-auth | db → /run/dbinit/db_password | PostgreSQL administrator password. |
 | app-auth | db, migrate, api and worker → /run/secrets/app_password | Database login for the application role. |
-| api-auth | api → /run/initial | Binary mail key and first administrator setup code. |
+| api-auth | api → /run/initial | Binary application encryption key and first administrator setup code. |
 
 The one-time init service writes the three credential volumes. Application services mount their credentials read-only. The worker does not need the setup code. The optional SMTP example mounts a separate password file only in the API.
 
@@ -56,7 +62,7 @@ docker compose config -q
 | secrets/db_password | PostgreSQL administrator password |
 | secrets/app_password | Application database password |
 | secrets/setup_code | First administrator verification |
-| secrets/mail_key | Exactly 32 binary bytes. Preserve the original key. |
+| secrets/app_encryption_key | Exactly 32 binary bytes. Preserve the original key. |
 | secrets/smtp_password | Empty placeholder until SMTP authentication is configured |
 | compose.first-run.yaml | Alternative standalone source stack with generated volumes |
 | deploy/quickstart/compose.yaml | Rolling stable registry template |

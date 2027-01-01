@@ -37,13 +37,17 @@ func addressOK(s string) bool {
 func (m mailConfig) valid() bool {
 	return m.Host != "" && len(m.Host) <= 253 && !strings.ContainsAny(m.Host, " /\r\n\t@:") && m.Port > 0 && m.Port <= 65535 && (m.Mode == "tls" || m.Mode == "starttls") && addressOK(m.From) && (m.Reply == "" || addressOK(m.Reply)) && len(m.Name) <= 80 && len(m.User) <= 320 && len(m.Password) <= 2048 && !strings.ContainsAny(m.Name+m.User, "\r\n") && ((m.User == "") == (m.Password == ""))
 }
-func mailKey() (cipher.AEAD, error) {
-	key, e := os.ReadFile(os.Getenv("RSSPARROW_MAIL_KEY_FILE"))
+func appEncryptionKey() (cipher.AEAD, error) {
+	path := os.Getenv("RSSPARROW_APP_ENCRYPTION_KEY_FILE")
+	if path == "" {
+		path = os.Getenv("RSSPARROW_MAIL_KEY_FILE") // Compatibility with v0.3.0 deployments.
+	}
+	key, e := os.ReadFile(path)
 	if e != nil {
 		return nil, e
 	}
 	if len(key) != 32 {
-		return nil, errors.New("invalid mail key length")
+		return nil, errors.New("invalid application encryption key length")
 	}
 	b, e := aes.NewCipher(key)
 	if e != nil {
@@ -81,7 +85,7 @@ func (s *Server) mailSettings(ctx context.Context) (mailConfig, bool, error) {
 	if e := s.db.QueryRowContext(ctx, "SELECT mail_config FROM settings WHERE id=1").Scan(&buf); e != nil || len(buf) == 0 {
 		return m, false, e
 	}
-	k, e := mailKey()
+	k, e := appEncryptionKey()
 	if e != nil {
 		return m, false, e
 	}
@@ -104,7 +108,7 @@ func (s *Server) configureMail(w http.ResponseWriter, r *http.Request, a actor) 
 	if r.Method == "GET" {
 		has := m.Password != ""
 		m.Password = ""
-		_, err := mailKey()
+		_, err := appEncryptionKey()
 		return jsonOut(w, map[string]any{"config": m, "managed": locked, "stored": has, "writable": !locked && err == nil})
 	}
 	if r.Method == "PATCH" {
@@ -121,9 +125,9 @@ func (s *Server) configureMail(w http.ResponseWriter, r *http.Request, a actor) 
 		if !n.valid() {
 			return invalid
 		}
-		key, e := mailKey()
+		key, e := appEncryptionKey()
 		if e != nil {
-			return problem{503, "mail_key"}
+			return problem{503, "app_encryption_key"}
 		}
 		b, e := json.Marshal(n)
 		if e != nil {

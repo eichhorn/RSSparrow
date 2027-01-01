@@ -108,7 +108,7 @@ func (s *Server) newsletterInbox(w http.ResponseWriter, r *http.Request, a actor
 		}
 		enc, e := sealShare(inboxLabel(owner), n)
 		if e != nil {
-			return problem{503, "mail_key"}
+			return problem{503, "app_encryption_key"}
 		}
 		e = s.db.QueryRowContext(ctx, `INSERT INTO inboxes(owner,config,active) VALUES($1,$2,$3)
  ON CONFLICT(owner) DO UPDATE SET config=$2,active=$3,revision=inboxes.revision+1,

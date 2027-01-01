@@ -1,5 +1,7 @@
 # Release Compose file
 
+For a provisioned OIDC installation with two domains and host-managed secrets, see the [production Compose file](../deploy/production/compose.yaml) and [migration guide](../deploy/production/README.md). The immutable v0.3.0 example below retains its original key name.
+
 This is the complete [v0.3.0 compose.yaml](https://github.com/eichhorn/RSSparrow/releases/download/v0.3.0/compose.yaml). Its digest pins the application image. For installation, [download and verify the release](install.md#start-on-a-linux-server). Keep deployment-specific edits in [a separate override](traefik.md).
 
 ## How to read the file

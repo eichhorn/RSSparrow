@@ -3,7 +3,7 @@ package web
 import "encoding/json"
 
 func sealShare(label string, v any) ([]byte, error) {
-	key, e := mailKey()
+	key, e := appEncryptionKey()
 	if e != nil {
 		return nil, e
 	}
@@ -14,7 +14,7 @@ func sealShare(label string, v any) ([]byte, error) {
 	return key.Seal(nil, nil, b, []byte("sharing/"+label)), nil
 }
 func readShare(label string, b []byte, v any) error {
-	key, e := mailKey()
+	key, e := appEncryptionKey()
 	if e != nil {
 		return e
 	}

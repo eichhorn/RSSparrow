@@ -76,7 +76,7 @@ func (s *Server) policy(w http.ResponseWriter, r *http.Request, a actor) error {
 		return problem{400, "passkey_origin"}
 	}
 	if p.Mode == "totp" || p.Mode == "both" {
-		if _, err = mailKey(); err != nil {
+		if _, err = appEncryptionKey(); err != nil {
 			return problem{503, "storage_key"}
 		}
 	}

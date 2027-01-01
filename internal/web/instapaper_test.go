@@ -131,7 +131,7 @@ func TestInstapaperPostgreSQL(t *testing.T) {
 	if err := os.WriteFile(file, key, 0600); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("RSSPARROW_MAIL_KEY_FILE", file)
+	t.Setenv("RSSPARROW_APP_ENCRYPTION_KEY_FILE", file)
 
 	checkInstapaperImport(t, db)
 	tokens := map[int64]string{owner.ID: rand.Text(), other.ID: rand.Text()}

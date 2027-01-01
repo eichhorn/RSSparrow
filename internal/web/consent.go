@@ -51,7 +51,7 @@ func (s *Server) consent(w http.ResponseWriter, r *http.Request, a actor) error 
 	if r.Method == "GET" {
 		var c feeds.Consent
 		active := until > time.Now().Unix() && len(sealed) > 0 && readShare(label, sealed, &c) == nil && c.Valid()
-		_, keyErr := mailKey()
+		_, keyErr := appEncryptionKey()
 		return jsonOut(w, map[string]any{"browser": browserEnabled(), "hosts": hosts, "host": c.Host, "active": active, "configured": len(sealed) > 0, "until": until, "available": keyErr == nil})
 	}
 	var p struct {

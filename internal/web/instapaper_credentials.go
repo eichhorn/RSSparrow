@@ -127,7 +127,7 @@ func (s *Server) configureInstapaper(w http.ResponseWriter, r *http.Request, a a
 
 func (s *Server) instapaperStatus(w http.ResponseWriter, r *http.Request, a actor) error {
 	ctx := r.Context()
-	_, keyErr := mailKey()
+	_, keyErr := appEncryptionKey()
 	app, err := s.instapaperApp(ctx)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) && app.Revision == 0 {
 		return err

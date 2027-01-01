@@ -71,9 +71,9 @@ func CheckSMTP(ctx context.Context, db *sql.DB, fix465 bool) error {
 		return errors.New(smtpCode(err))
 	}
 	if fix465 {
-		key, e := mailKey()
+		key, e := appEncryptionKey()
 		if e != nil {
-			return errors.New("mail_key")
+			return errors.New("app_encryption_key")
 		}
 		b, e := json.Marshal(m)
 		if e != nil {

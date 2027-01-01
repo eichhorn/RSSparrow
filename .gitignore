@@ -9,3 +9,5 @@ var/
 .DS_Store
 /rssparrow
 /bootstrap/
+
+!deploy/production/.env.example

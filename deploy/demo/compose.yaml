@@ -62,7 +62,13 @@ services:
           }
           generate /run/secrets/app_password hex
           generate /run/dbinit/db_password hex
-          generate /run/initial/mail_key binary
+          if [ -e /run/initial/mail_key ]; then
+            test "$$(wc -c < /run/initial/mail_key)" -eq 32
+            test -e /run/initial/app_encryption_key || ln /run/initial/mail_key /run/initial/app_encryption_key
+            cmp -s /run/initial/mail_key /run/initial/app_encryption_key
+          fi
+          generate /run/initial/app_encryption_key binary
+          test "$$(wc -c < /run/initial/app_encryption_key)" -eq 32
           generate /run/initial/guest_password hex
     volumes:
       - app-auth:/run/secrets
@@ -101,7 +107,8 @@ services:
     <<: *app
     environment:
       <<: *runtime
-      RSSPARROW_MAIL_KEY_FILE: /run/initial/mail_key
+      RSSPARROW_APP_ENCRYPTION_KEY_FILE: /run/initial/app_encryption_key
+      RSSPARROW_MAIL_KEY_FILE: /run/initial/app_encryption_key # v0.3.0 compatibility
       RSSPARROW_FIRST_RUN: "false"
       RSSPARROW_GUEST_PASSWORD_FILE: /run/initial/guest_password
     volumes:

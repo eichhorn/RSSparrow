@@ -17,5 +17,11 @@ generate() {
 }
 generate /run/secrets/app_password hex
 generate /run/dbinit/db_password hex
-generate /run/initial/mail_key binary
+if [ -e /run/initial/mail_key ]; then
+  test "$(wc -c < /run/initial/mail_key)" -eq 32
+  test -e /run/initial/app_encryption_key || ln /run/initial/mail_key /run/initial/app_encryption_key
+  cmp -s /run/initial/mail_key /run/initial/app_encryption_key
+fi
+generate /run/initial/app_encryption_key binary
+test "$(wc -c < /run/initial/app_encryption_key)" -eq 32
 generate /run/initial/setup_code hex

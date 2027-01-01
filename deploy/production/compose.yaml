@@ -1,0 +1,132 @@
+name: rssparrow
+
+x-app: &app
+  image: ${RSSPARROW_IMAGE:?Set RSSPARROW_IMAGE}
+  read_only: true
+  restart: unless-stopped
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  environment: &runtime
+    TZ: ${TZ}
+    PGHOST: ${POSTGRES_HOST}
+    PGPORT: "${POSTGRES_PORT}"
+    PGDATABASE: ${POSTGRES_DB}
+    PGUSER: ${RSSPARROW_DB_USER}
+    PGSSLMODE: disable
+    RSSPARROW_DB_PASSWORD_FILE: /run/secrets/app_password
+    RSSPARROW_PRECACHE_DEFAULT: "${RSSPARROW_PRECACHE_DEFAULT:-true}"
+    RSSPARROW_OFFLINE_DEFAULT: "${RSSPARROW_OFFLINE_DEFAULT:-true}"
+    RSSPARROW_ORIGIN: ${RSSPARROW_ORIGIN:?Origin required}
+    RSSPARROW_WORKERS: ${RSSPARROW_WORKERS:-3}
+  secrets: [app_password]
+  pids_limit: ${APP_PIDS_LIMIT:-256}
+  logging: &logs
+    driver: local
+    options: {max-size: "10m", max-file: "3"}
+  depends_on:
+    db:
+      condition: service_healthy
+    migrate:
+      condition: service_completed_successfully
+  networks: [backend]
+
+services:
+  db:
+    container_name: rssparrow-db
+    image: ${POSTGRES_IMAGE}
+    logging: *logs
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets: [db_password, app_password]
+    volumes:
+      - ./config/init-db.sql:/docker-entrypoint-initdb.d/10-rssparrow.sql:ro
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "${POSTGRES_USER}", "-d", "${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+    networks: [backend]
+
+  migrate:
+    container_name: rssparrow-migrate
+    <<: *app
+    command: ["migrate"]
+    restart: "no"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    container_name: rssparrow
+    <<: *app
+    environment:
+      <<: *runtime
+      RSSPARROW_AI_LOCAL_URL: "${RSSPARROW_AI_LOCAL_URL:-}"
+      RSSPARROW_ADDITIONAL_ORIGIN: ${RSSPARROW_ADDITIONAL_ORIGIN:?Alias required}
+      RSSPARROW_APP_ENCRYPTION_KEY_FILE: /run/secrets/app_encryption_key
+      RSSPARROW_MAIL_KEY_FILE: /run/secrets/app_encryption_key # v0.3.0 compatibility
+      RSSPARROW_FIRST_RUN: "false"
+      RSSPARROW_OIDC_ISSUER: ${RSSPARROW_OIDC_ISSUER:?Issuer required}
+      RSSPARROW_OIDC_CLIENT_ID: ${RSSPARROW_OIDC_CLIENT_ID:?Client required}
+      RSSPARROW_OIDC_SECRET_FILE: /run/secrets/oidc_client_secret
+      RSSPARROW_OIDC_ADMIN_GROUP: ${RSSPARROW_OIDC_ADMIN_GROUP:?Admin group required}
+      RSSPARROW_OIDC_USER_GROUP: ${RSSPARROW_OIDC_USER_GROUP:?Specify a distinct group}
+      RSSPARROW_OIDC_PROVISION: "${RSSPARROW_OIDC_PROVISION}"
+      RSSPARROW_SMTP_ENABLED: "${RSSPARROW_SMTP_ENABLED:-false}"
+      RSSPARROW_SMTP_HOST: "${RSSPARROW_SMTP_HOST:-}"
+      RSSPARROW_SMTP_MODE: "${RSSPARROW_SMTP_MODE:-starttls}"
+      RSSPARROW_SMTP_PORT: "${RSSPARROW_SMTP_PORT:-587}"
+      RSSPARROW_SMTP_NAME: "${RSSPARROW_SMTP_NAME:-RSSparrow}"
+      RSSPARROW_SMTP_FROM: "${RSSPARROW_SMTP_FROM:-}"
+      RSSPARROW_SMTP_REPLY: "${RSSPARROW_SMTP_REPLY:-}"
+      RSSPARROW_SMTP_USER: "${RSSPARROW_SMTP_USER:-}"
+      RSSPARROW_SMTP_PASSWORD_FILE: /run/secrets/smtp_password
+    secrets: [app_password, app_encryption_key, oidc_client_secret, smtp_password]
+    command: ["serve"]
+    labels:
+      traefik.enable: "${ENABLE_ROUTE:-false}"
+      traefik.http.services.rssparrow.loadbalancer.server.port: "${HOST_PORT:?Port required}"
+      traefik.http.routers.rssparrow.rule: "Host(`${RSSPARROW_FQDN}`) || Host(`${RSSPARROW_ALIAS}`)"
+      traefik.http.routers.rssparrow.entrypoints: "websecure"
+      traefik.http.routers.rssparrow.tls: "true"
+      traefik.http.routers.rssparrow.service: "rssparrow"
+    ports:
+      - "${HOST_IP:?IP required}:${HOST_PORT}:8080"
+    networks: [backend, frontend]
+    healthcheck:
+      test: ["CMD", "/rssparrow", "health"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  worker:
+    container_name: rssparrow-worker
+    <<: *app
+    command: ["worker"]
+    networks: [backend, frontend]
+
+volumes:
+  pgdata:
+    external: true
+    name: ${PGDATA_VOLUME:?Existing PostgreSQL volume required}
+
+networks:
+  frontend: {}
+  backend:
+    internal: true
+
+secrets:
+  db_password:
+    file: ./secrets/db_password
+  app_password:
+    file: ./secrets/app_password
+  app_encryption_key:
+    file: ./secrets/app_encryption_key
+  oidc_client_secret:
+    file: ./secrets/oidc_client_secret
+  smtp_password:
+    file: ./secrets/smtp_password
