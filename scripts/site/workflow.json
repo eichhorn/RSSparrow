@@ -1,0 +1,127 @@
+{
+  "id": "RSSparrowSiteV01",
+  "name": "RSSparrow | Publish stable website and handbook",
+  "active": false,
+  "nodes": [
+    {
+      "id": "ed7676fd-a6d9-481f-9fce-e8b6630d3aea",
+      "name": "Receive signed site request",
+      "position": [
+        0,
+        0
+      ],
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "webhookId": "3d3edcfd-c7dd-42ea-b97b-5b6d4492d197",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "rssparrow-stable-site",
+        "responseMode": "lastNode",
+        "responseData": "firstEntryJson",
+        "options": {}
+      }
+    },
+    {
+      "id": "8818ceae-11af-4db7-9f03-b335b2bf8681",
+      "name": "Stage website and handbook",
+      "position": [
+        310,
+        0
+      ],
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "http://rssparrow-site:8181/stage",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Site-Ticket",
+              "value": "={{ $json.body.ticket }}"
+            },
+            {
+              "name": "X-Site-Execution",
+              "value": "={{ String($execution.id) }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 50000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "eb01fac2-4512-4f1d-8cd1-227ef9afc69a",
+      "name": "Activate and verify both sites",
+      "position": [
+        620,
+        0
+      ],
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "http://rssparrow-site:8181/activate",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Site-Ticket",
+              "value": "={{ $json.ticket }}"
+            },
+            {
+              "name": "X-Site-Execution",
+              "value": "={{ String($execution.id) }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 50000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Receive signed site request": {
+      "main": [
+        [
+          {
+            "node": "Stage website and handbook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Stage website and handbook": {
+      "main": [
+        [
+          {
+            "node": "Activate and verify both sites",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "executionTimeout": 65,
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false,
+    "saveExecutionProgress": false
+  }
+}

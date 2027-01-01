@@ -55,4 +55,4 @@ esac
         self.assertEqual(self.select('workflow_dispatch', request='0.3.2.1'), (False, False))
         self.assertEqual(self.select('pull_request'), (False, False))
         for key in ['prerelease', 'draft', 'immutable']:
-            self.assertEqual(self.select('workflow_run', **{key: key != 'immutable'}), (False, False))
+            self.assertEqual(self.select('push', **{key: key != 'immutable'}), (False, False))

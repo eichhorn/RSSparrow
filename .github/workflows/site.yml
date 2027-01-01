@@ -52,6 +52,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: bash scripts/site/prepare.sh preview
+      - name: Run a disposable n8n workflow with no public ports
+        if: github.event_name == 'pull_request'
+        run: bash scripts/site/integration.sh
   website:
     needs: verify
     if: >-

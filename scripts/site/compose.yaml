@@ -1,0 +1,36 @@
+services:
+  rssparrow-site:
+    build: .
+    user: "${SITE_UID:-1000}:${SITE_GID:-1000}"
+    restart: unless-stopped
+    read_only: true
+    init: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    pids_limit: 64
+    mem_limit: 192m
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=8m,mode=1777
+    volumes:
+      - type: bind
+        source: ${SITE_ROOT:-./snapshots}
+        target: /srv
+        bind:
+          create_host_path: false
+    networks: [frontend]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8181/health"]
+      interval: 30s
+      timeout: 5s
+      start_period: 5s
+      retries: 3
+    logging:
+      driver: json-file
+      options:
+        max-size: "2m"
+        max-file: "3"
+networks:
+  frontend:
+    external: true
+    name: ${SITE_NETWORK:-frontend}

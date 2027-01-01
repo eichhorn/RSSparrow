@@ -22,6 +22,13 @@ select_release() {
   esac
   node scripts/channel.cjs stable
   mkdir "$input"
+  if [[ "$GITHUB_EVENT_NAME" == workflow_run ]]; then
+    # The release job may have finished before the public API has caught up.
+    [[ -n "$RELEASE_SHA" && "$(gh api "$api/commits/$tag" --jq .sha)" == "$RELEASE_SHA" ]] ||
+      { echo "Ignoring a workflow for a different release."; return; }
+    echo 'publish=yes' >> "$GITHUB_OUTPUT"
+    return
+  fi
   gh api "$api/releases/latest" > "$input/release-data.json"
   current=$(jq -er .tag_name "$input/release-data.json")
   if [[ "$current" != "$tag" ]]; then
@@ -32,10 +39,6 @@ select_release() {
     echo "The latest stable release is $current, expected $tag." >&2
     exit 1
   fi
-  if [[ "$GITHUB_EVENT_NAME" == workflow_run ]]; then
-    [[ -n "$RELEASE_SHA" && "$(gh api "$api/commits/$tag" --jq .sha)" == "$RELEASE_SHA" ]] ||
-      { echo "Ignoring a workflow for a different release."; return; }
-  fi
   jq -e '.draft == false and .prerelease == false and .immutable == true' "$input/release-data.json" >/dev/null
   echo 'publish=yes' >> "$GITHUB_OUTPUT"
 }
@@ -44,6 +47,9 @@ select_release() {
 # delays for up to 15 minutes only while a site publication is in progress.
 ready() {
   local asset alias expected token actual
+  gh api "$api/releases/latest" > "$input/release-data.json" || return 1
+  jq -e --arg tag "$tag" '.tag_name == $tag and .draft == false and .prerelease == false and .immutable == true' \
+    "$input/release-data.json" >/dev/null || return 1
   for asset in compose.yaml image.txt SHA256SUMS; do
     curl -fsSL --proto '=https' --proto-redir '=https' --max-time 25 --max-filesize 1048576 \
       "https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/$asset" -o "$input/$asset" || return 1

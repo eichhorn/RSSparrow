@@ -59,13 +59,14 @@ def main(folder):
                               'and the [handbook](https://docs.rssparrow.app/).\n')
             return
         except error.HTTPError as exc:
+            exc.close()
             print('Website hook returned HTTP', exc.code)
-            if exc.code < 500 and exc.code not in (408, 429):
+            if exc.code < 500 and exc.code not in (401, 408, 429):
                 break
         except (OSError, ValueError, KeyError):
             print('Delivery or live verification failed.')
         if attempt < 2:
-            time.sleep(10 * (attempt + 1))
+            time.sleep(12 * (attempt + 1))
     raise SystemExit('Website delivery failed. Check the deployment log and retry the website job only.')
 
 
