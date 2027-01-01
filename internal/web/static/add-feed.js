@@ -5,6 +5,7 @@
 const feedTopics=[
  ['news','Nachrichten','News','news nachrichten',[
   ['tagesschau','www.tagesschau.de/xml/rss2/'],
+  ['DER SPIEGEL · Schlagzeilen','www.spiegel.de/schlagzeilen/index.rss'],
   ['BBC News','feeds.bbci.co.uk/news/rss.xml']]],
  ['politics','Politik','Politics','politik politics',[
   ['ZEIT Politik','newsfeed.zeit.de/politik/index'],
@@ -45,6 +46,23 @@ const feedTopics=[
   ['Good News Network','www.goodnewsnetwork.org/feed/']]]
 ]
 const topicWords=text=>new Set(text.toLowerCase().split(/[^\p{L}\d]+/u).filter(Boolean))
+// Accept shorthand only for interactive input. OPML URLs remain strict.
+// A query or path can itself contain a URL, so inspect only the prefix.
+function feedInputAddress(value){
+ const raw=value.trim()
+ if(/[\x00-\x20\\]/.test(raw))return ''
+ const explicit=/^https?:\/\//i.test(raw)
+ const rest=raw.replace(/^(?:https?:)?\/\//i,'')
+ const host=rest.split(/[/?#]/,1)[0]
+ if(!host||host.includes('@')||host.endsWith(':')||(!explicit&&!host.includes('.')))return ''
+ const url=address(explicit?raw:'https://'+rest)
+ if(!url||url.length>2000||new URL(url).port)return ''
+ return url
+}
+function feedSearchQuery(value){
+ const url=feedInputAddress(value)
+ return url?new URL(url).hostname.replace(/^www\./,''):value.trim().toLowerCase()
+}
 function selectedFeedTopics(value){
  const words=topicWords(value||'')
  return new Set(feedTopics.filter(([id,,,terms])=>words.has(id)||terms.split(' ').some(x=>words.has(x))).map(([id])=>id))
@@ -123,7 +141,7 @@ function bindDiscover(root,review){
   chips.append(chip)
  }
  function render(){
-  const q=input.value.trim().toLowerCase()
+  const q=feedSearchQuery(input.value)
   sites.replaceChildren()
   restore.hidden=!hidden.size
   restore.textContent=l('Ausgeblendete wiederherstellen','Restore hidden')+' ('+hidden.size+')'

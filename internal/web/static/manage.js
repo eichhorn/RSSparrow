@@ -129,7 +129,7 @@ function cleanupOptions(mode='off'){
 function feedEditor(i=-1,fromManager=false){
  const r=book.items[i],selected=r?.groups??[filter]
  const cancel=()=>fromManager?manage():dialog.close()
- panel(r?'Feed bearbeiten':'Feed hinzufügen','<form id="editFeed">'+(r?'<span data-detail data-history="'+r.key+'"></span>'+unavailable(r):'')+'<label>'+t('Website oder Feed-URL')+'<input type="text" inputmode="url" autocapitalize="none" spellcheck="false" required id="url" value="'+esc(r?.url||'')+'" placeholder="https://example.org/feed"></label><div id="feedChoices" aria-live="polite"></div><label>'+t('Name')+'<input id="feedName" placeholder="'+t('Optional')+'" value="'+esc(r?.name||'')+'"></label><label>'+tr816('Feed-Symbol','Feed icon')+'<input type="file" id="artFile" accept="image/png,image/svg+xml,image/webp"></label>'+(r?.artwork?'<label>'+t('Zurücksetzen')+'<input id="clearArt" type="checkbox"></label>':'')+'<p>'+(r?'<button type="button" id="openHealth">'+tr816('Feed-Diagnose','Feed health')+'</button><button type="button" id="openAccess">'+tr816("Bezahlschranke & Abo","Paywall & subscription")+'</button><button type="button" id="feedVersions">'+t('Artikelverlauf')+'</button><button type="button" id="openConsent">'+t('Volltext-Cookies')+' …</button><button type="button" id="refresh">↻ '+t('Aktualisieren')+'</button>':'')+'</p>'+fields73(r?.ad_override||'inherit',true)+(r?.cleanup&&r.cleanup!=='off'?cleanupOptions(r.cleanup):'')+'<fieldset><legend>'+t('Ordner')+' · '+t('Mehrere Ordner möglich')+'</legend>'+book.groups.map(g=>'<label><input type="checkbox" value="'+esc(g.id)+'" '+(selected.includes(g.id)?'checked':'')+'>'+esc(groupLabel(g))+'</label>').join('')+'</fieldset><input id="newGroup" placeholder="+ '+t('Neuer Ordner')+'"><label>'+t('Stumm')+'<input type="checkbox" id="muted" '+(r?.muted?'checked':'')+'></label><label>'+tr816('Priorität','Priority')+prioritySelect22('priority22',r?.priority)+'</label><p>'+t('Stumme Feeds erscheinen nur im eigenen Feed und in den Favoriten.')+'</p><div class="actions">'+(r?button('Abbestellen','remove','danger'):'')+button('Abbrechen','cancel')+'<button type="submit" class="selected">'+t(r?'Speichern':'Hinzufügen')+'</button></div></form>',{cancel,remove:()=>unsubscribe([i])})
+ panel(r?'Feed bearbeiten':'Feed hinzufügen','<form id="editFeed">'+(r?'<span data-detail data-history="'+r.key+'"></span>'+unavailable(r):'')+'<label>'+t('Website oder Feed-URL')+'<input type="text" inputmode="url" autocapitalize="none" spellcheck="false" required id="url" value="'+esc(r?.url||'')+'" placeholder="example.org" autocomplete="off"></label><div id="feedChoices" aria-live="polite"></div><label>'+t('Name')+'<input id="feedName" placeholder="'+t('Optional')+'" value="'+esc(r?.name||'')+'"></label><label>'+tr816('Feed-Symbol','Feed icon')+'<input type="file" id="artFile" accept="image/png,image/svg+xml,image/webp"></label>'+(r?.artwork?'<label>'+t('Zurücksetzen')+'<input id="clearArt" type="checkbox"></label>':'')+'<p>'+(r?'<button type="button" id="openHealth">'+tr816('Feed-Diagnose','Feed health')+'</button><button type="button" id="openAccess">'+tr816("Bezahlschranke & Abo","Paywall & subscription")+'</button><button type="button" id="feedVersions">'+t('Artikelverlauf')+'</button><button type="button" id="openConsent">'+t('Volltext-Cookies')+' …</button><button type="button" id="refresh">↻ '+t('Aktualisieren')+'</button>':'')+'</p>'+fields73(r?.ad_override||'inherit',true)+(r?.cleanup&&r.cleanup!=='off'?cleanupOptions(r.cleanup):'')+'<fieldset><legend>'+t('Ordner')+' · '+t('Mehrere Ordner möglich')+'</legend>'+book.groups.map(g=>'<label><input type="checkbox" value="'+esc(g.id)+'" '+(selected.includes(g.id)?'checked':'')+'>'+esc(groupLabel(g))+'</label>').join('')+'</fieldset><input id="newGroup" placeholder="+ '+t('Neuer Ordner')+'"><label>'+t('Stumm')+'<input type="checkbox" id="muted" '+(r?.muted?'checked':'')+'></label><label>'+tr816('Priorität','Priority')+prioritySelect22('priority22',r?.priority)+'</label><p>'+t('Stumme Feeds erscheinen nur im eigenen Feed und in den Favoriten.')+'</p><div class="actions">'+(r?button('Abbestellen','remove','danger'):'')+button('Abbrechen','cancel')+'<button type="submit" class="selected">'+t(r?'Speichern':'Hinzufügen')+'</button></div></form>',{cancel,remove:()=>unsubscribe([i])})
  loadTrends()
  if(r){
   $('#refresh').disabled=!!r.paused
@@ -137,7 +137,7 @@ function feedEditor(i=-1,fromManager=false){
  }
  if(r)$('#openAccess').onclick=()=>accessPanel(r,()=>feedEditor(i,fromManager))
  if(r)$('#feedVersions').onclick=()=>versionPage(r.key)
- $('#url').oninput=()=>$('#feedChoices').replaceChildren()
+ $('#url').oninput=()=>{problem('');$('#feedChoices').replaceChildren()}
  bind73()
  $('#editFeed').onsubmit=async e=>{
   e.preventDefault()
@@ -145,8 +145,8 @@ function feedEditor(i=-1,fromManager=false){
   const newName=clean($('#newGroup').value)
   try{
    const artwork=await readArtwork()
-   let inputURL=$('#url').value.trim()
-   if(!inputURL.includes('://') && /^[^/:?#]+[.][^/:?#]+([/?#]|$)/.test(inputURL))inputURL='https://'+inputURL
+   const inputURL=feedInputAddress($('#url').value)
+   if(!inputURL)throw Error(tr816('Bitte eine gültige Domain oder Feed-URL eingeben.','Enter a valid domain or feed URL.'))
    const item=upsert({name:$('#feedName').value,url:inputURL,groups,muted:$('#muted').checked},i)
    item.priority=$('#priority22').value
    item.ad_override=value73()

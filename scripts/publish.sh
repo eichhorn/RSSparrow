@@ -3,7 +3,9 @@
 set -euo pipefail
 [[ "$GITHUB_ACTIONS" == true && "$GITHUB_REPOSITORY" == eichhorn/RSSparrow && "$GITHUB_REF" == refs/heads/main ]]
 node scripts/check-version.cjs
-version=$(node scripts/channel.cjs "$CHANNEL" publish)
+# Check all tags with the same version rules as the build. Fail on API errors.
+version=$(gh api --paginate "repos/$GITHUB_REPOSITORY/tags?per_page=100" --jq '.[].name' |
+  node scripts/channel.cjs "$CHANNEL" publish)
 [[ "$version" == "$CONFIRM" ]]
 [[ "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" == "$GITHUB_SHA" ]]
 image=ghcr.io/eichhorn/rssparrow
@@ -13,13 +15,6 @@ case "$CHANNEL" in
  beta) aliases=(beta); flags=(--prerelease --latest=false) ;;
  *) exit 1 ;;
 esac
-# Reject existing or newer versions, including pre-releases. Fail closed on API errors.
-tags=$(gh api --paginate "repos/$GITHUB_REPOSITORY/tags?per_page=100" --jq '.[].name')
-if [[ "$CHANNEL" == stable ]]; then pattern='^v[0-9]+\.[0-9]+\.[0-9]+$'; else pattern='^v[0-9]+\.[0-9]+\.[0-9]+-beta\.[0-9]+$'; fi
-previous=$(echo "$tags" | awk -v p="$pattern" '$0 ~ p' | sort -V | tail -1)
-if [[ -n "$previous" ]]; then
- [[ "$previous" != "$tag" && "$(printf '%s\n' "$previous" "$tag" | sort -V | tail -1)" == "$tag" ]]
-fi
 work=$(mktemp -d)
 trap 'rm -rf "$work"; docker logout ghcr.io >/dev/null' EXIT
 printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin

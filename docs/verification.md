@@ -1,4 +1,4 @@
-# Verification · v0.3.2
+# Verification · v0.3.2.1
 
 Run `sh scripts/check.sh` for Go tests, vet, formatting, JavaScript checks, mailbox fixtures, license and version consistency. Use `RSSPARROW_DISPOSABLE=yes sh scripts/ci.sh` only on a disposable Docker host with Compose, Chrome, Node, Python and port 8080 available. This creates temporary databases, exercises setup, PostgreSQL, sync, backup and browser behavior, then removes the test volumes. Development revisions also test the disposable demo.
 
@@ -6,7 +6,13 @@ See [Actions](https://github.com/eichhorn/RSSparrow/actions) for results by comm
 
 ## Feed compatibility
 
-Run `go test -count=1 ./internal/feeds ./internal/web`. The subscription tests replace the HTTP transport and use synthetic data. They check discovery, refresh, original charset reporting and stable article IDs. The WordPress fixture reproduces two U+0008 characters inside different CDATA sections. The previous parser rejected the first one. Negative cases cover invalid XML outside CDATA, unsupported encodings, conversion size limits, directives and malformed structure.
+### Offline coverage for v0.3.2.1
+
+Run `node scripts/add-feed-test.cjs` to check domain input, website searches, the four German publisher suggestions and German and English errors. Run `node scripts/channel-test.cjs` for maintenance version ordering, historical preview exclusion and channel isolation.
+
+Run `go test -count=1 ./internal/feeds ./internal/web` with live tests disabled. The homepage fixtures simulate tagesschau, DER SPIEGEL, Golem.de, heise online and MIT Technology Review. They check URL variants, topic links, invalid input, refresh and stable article IDs. Other fixtures cover stale feed links, article fallback, dedicated feed hosts, redirect deduplication, large HTML pages and request limits.
+
+The subscription tests check original charset reporting. The WordPress fixture reproduces two U+0008 characters inside different CDATA sections. Negative cases cover invalid XML outside CDATA, unsupported encodings, conversion size limits, directives and malformed structure.
 
 ### Local results for v0.3.2
 
@@ -14,9 +20,11 @@ The v0.3.1 parser rejected the synthetic Latin-1 and WordPress backspace feeds. 
 
 Go vet, module verification, 89 top-level Go tests, feed and subscription error race checks, JavaScript checks, the handbook check and Linux amd64 and arm64 cross-builds passed. Local TCP listeners were unavailable for the AI provider, SMTP and Python mailbox tests. Docker, PostgreSQL integration and opt-in network checks remain pending.
 
-### Before publication
+### Live checks for v0.3.2.1
 
-Before release, verify both publishers from a disposable instance with network access. Add the Golem root and check that it resolves to the same URL as the all-news suggestion. Check a topic subscription separately. Add the MIT Technology Review feed and refresh it. Confirm full text and unchanged article IDs on refresh. Publisher content changes over time, so keep the offline fixtures even when live feeds are well formed.
+For an optional network test, run `RSSPARROW_LIVE_TEST=yes go test -count=1 -run '^TestLiveDiscovery$' ./internal/feeds`. This contacts public publishers without creating subscriptions.
+
+On a disposable instance, add the four domains in the [feed table](reader.md#adding-a-feed) and compare each result with its Discover suggestion. Verify that DER SPIEGEL headlines and politics remain separate. Check a Golem topic feed and the MIT Technology Review feed independently. Refresh each subscription and confirm that previously seen stories keep their article IDs.
 
 ## Handbook
 

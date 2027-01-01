@@ -2,12 +2,20 @@
 
 | Channel | Fixed example | Moving tags | Deployment |
 | --- | --- | --- | --- |
-| Stable | 0.4.0 | stable, latest | deploy/quickstart/compose.yaml |
+| Stable | 0.3.2 or 0.3.2.1 | stable, latest | deploy/quickstart/compose.yaml |
 | Beta | 0.4.0-beta.1 | beta | deploy/beta/compose.yaml |
 | Dev | 0.3.0-dev.15 | dev | deploy/dev/compose.yaml |
 | Demo | 0.3.0-demo.15 | demo | deploy/demo/compose.yaml |
 
-Docker uses bare SemVer. Git tags have a leading v. The earlier four-part previews are historical. Advance VERSION and SourceVersion together, then update README, roadmap, verification and changelog. Dev and demo are local images. Use a fresh dev number for each pair. The demo build tag derives its version from that number. Keep private code and credentials out of release contexts.
+## Version numbers
+
+Stable releases use `X.Y.Z`. For a small maintenance update, append a positive update number starting at 1. Git tags include the leading `v`, as in `v0.3.2.1`. Docker tags and the release confirmation use `0.3.2.1`. Four-part versions extend SemVer, so tools that require strict SemVer may skip them.
+
+The publisher compares each component numerically within its channel. For example, `0.3.2` precedes `0.3.2.1`, `0.3.2.10` follows `0.3.2.9`, and `0.3.3` supersedes all updates to `0.3.2`. The historical `0.3.0.N` preview series remains reserved and excluded from stable publication.
+
+Beta and dev versions always use a three-part base with a channel suffix. Dev and demo are local images. Use a fresh dev number for each pair. The demo build tag derives its version from that number.
+
+Advance `VERSION` and `SourceVersion` together, then update the README, roadmap, verification guide and changelog. Keep private code and credentials out of release contexts.
 
 ## Installation
 

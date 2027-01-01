@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.3.2.1 · Website feed discovery
+
+- Accept bare domains in **Add feed** and search **Discover** with a full website URL. Add DER SPIEGEL headlines alongside its politics feed.
+- Check the main feeds for tagesschau, DER SPIEGEL, Golem.de, heise online and MIT Technology Review when subscribing from their homepages. Keep explicit topic feeds intact.
+- Prefer advertised feed links and check the homepage when an article has no usable feed. Look for common feed paths and dedicated feed hosts within a fixed request budget.
+- Support [four-part stable maintenance updates](docs/releases.md#version-numbers). Historical `0.3.0.N` previews remain excluded.
+
 ## v0.3.2 · Feed compatibility
 
 - Resolve the Golem feed host to its all-news RSS 2.0 URL. Keep explicit topic links intact. Discover RSS and Atom format links in PHP-based directories.

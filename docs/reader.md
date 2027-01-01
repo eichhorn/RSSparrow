@@ -4,7 +4,16 @@ Start with **Add feed**. Paste a site address to discover its feeds, browse Disc
 
 ## Adding a feed
 
-For Golem, enter `https://rss.golem.de/` or choose **Discover → Technology → Golem.de**. Both select the all-news feed. Paste a topic URL to follow only that topic. For MIT Technology Review, enter `https://www.technologyreview.com/feed/`.
+In **Add feed → URL**, enter a domain, paste an article address or use a direct RSS or Atom link. RSSparrow adds `https://` to bare domains. If an article has no feed link, the reader checks the homepage. When several feeds appear, choose one and confirm.
+
+| Enter | Main feed | Also available in Discover |
+| --- | --- | --- |
+| `tagesschau.de` | tagesschau | News → tagesschau |
+| `spiegel.de` | DER SPIEGEL headlines | News → DER SPIEGEL · Schlagzeilen |
+| `golem.de` or `rss.golem.de` | Golem.de, all news | Technology → Golem.de |
+| `heise.de` | heise online | Technology → heise online |
+
+For MIT Technology Review, enter `technologyreview.com` or `https://www.technologyreview.com/feed/`. To follow one section, paste its direct feed URL or choose a specific suggestion such as **Discover → Politics → DER SPIEGEL · Politik**.
 
 If the reader reports an unsupported encoding or invalid data, try an alternate RSS or Atom feed from the publisher. For a feed over 2 MB, try a narrower topic. Feed Health shows the source encoding for supported feeds.
 

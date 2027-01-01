@@ -4,12 +4,14 @@ import (
 	"bytes"
 	"context"
 	"errors"
-	"golang.org/x/net/html"
 	"net/url"
 	"path"
+	"slices"
 	"strings"
 	"sync"
 	"time"
+
+	"golang.org/x/net/html"
 )
 
 type documentError struct {
@@ -22,11 +24,8 @@ func (*documentError) Error() string { return "unsupported feed document" }
 var ErrNoFeed = errors.New("no readable feed")
 var ErrEmpty = errors.New("feed contains no articles")
 
-// Some directories select the feed format through a PHP endpoint's query.
-func feedScript(name string, u *url.URL) bool {
-	if name != "rss.php" && name != "atom.php" && name != "feed.php" {
-		return false
-	}
+// PHP endpoints and WordPress sites may select a feed format by query.
+func feedFormat(u *url.URL) bool {
 	query, err := url.ParseQuery(u.RawQuery)
 	if err != nil || len(query["feed"]) != 1 {
 		return false
@@ -38,22 +37,46 @@ func feedScript(name string, u *url.URL) bool {
 	return false
 }
 
-func candidates(base *url.URL, data []byte) []string {
-	var links []string
-	seen := map[string]bool{}
-	add := func(href string) {
-		u, err := base.Parse(strings.TrimSpace(href))
-		if err != nil || base.Scheme == "https" && u.Scheme != "https" {
-			return
-		}
-		raw, err := Normalize(u.String())
-		if err == nil && raw != base.String() && !seen[raw] {
-			links = append(links, raw)
-			seen[raw] = true
-		}
+const maxCandidates = 8
+
+func feedMIME(mime string) bool {
+	switch mime {
+	case "application/feed+json", "application/rss+xml", "application/atom+xml", "application/rdf+xml":
+		return true
 	}
+	return false
+}
+
+func feedAnchor(base, u *url.URL) bool {
+	name := strings.ToLower(path.Base(u.Path))
+	switch name {
+	case "rss", "rss2", "feed", "feeds", "atom", "feed.json", "index.xml",
+		"rss-feeds", "rss-feeds.html", "rss.html", "feeds.html":
+		return true
+	case "rss.php", "atom.php", "feed.php":
+		return feedFormat(u)
+	}
+	if (u.Path == "" || u.Path == "/") && !strings.EqualFold(base.Hostname(), u.Hostname()) {
+		prefix, _, _ := strings.Cut(strings.ToLower(u.Hostname()), ".")
+		return prefix == "rss" || prefix == "feed" || prefix == "feeds" || prefix == "atom"
+	}
+	if strings.HasSuffix(name, ".rss") || strings.HasSuffix(name, ".atom") {
+		return true
+	}
+	if strings.HasSuffix(name, ".xml") && (strings.Contains(name, "rss") || strings.Contains(name, "atom") || strings.Contains(name, "feed") || strings.Contains(name, "news") && strings.Contains(name, "sitemap")) {
+		return true
+	}
+	// WordPress sites without pretty permalinks often advertise /?feed=rss2.
+	return (u.Path == "/" || u.Path == "") && feedFormat(u)
+}
+
+func candidates(base *url.URL, data []byte) []string {
+	var advertised, anchors []string
+	self := canonicalFeedURL(base.String())
+	seen := map[string]bool{self: true}
+	resolve := base
 	z := html.NewTokenizer(bytes.NewReader(data))
-	for len(links) < 8 {
+	for len(advertised) < maxCandidates {
 		kind := z.Next()
 		if kind == html.ErrorToken {
 			break
@@ -62,7 +85,10 @@ func candidates(base *url.URL, data []byte) []string {
 			continue
 		}
 		tag := z.Token()
-		if tag.Data != "a" && tag.Data != "link" {
+		if tag.Data != "a" && tag.Data != "link" && tag.Data != "base" {
+			continue
+		}
+		if tag.Data == "a" && len(anchors) == maxCandidates {
 			continue
 		}
 		var rel, mime, href string
@@ -73,34 +99,53 @@ func candidates(base *url.URL, data []byte) []string {
 			case "type":
 				mime = strings.ToLower(strings.TrimSpace(strings.SplitN(a.Val, ";", 2)[0]))
 			case "href":
-				href = a.Val
+				href = strings.TrimSpace(a.Val)
 			}
 		}
-		if tag.Data == "a" {
-			u, err := base.Parse(strings.TrimSpace(href))
-			if err != nil || !strings.EqualFold(strings.TrimPrefix(u.Hostname(), "www."), strings.TrimPrefix(base.Hostname(), "www.")) {
+		if href == "" || strings.HasPrefix(href, "#") {
+			continue
+		}
+		u, err := resolve.Parse(href)
+		if err != nil || base.Scheme == "https" && u.Scheme != "https" {
+			continue
+		}
+		if tag.Data == "base" {
+			if _, err := Normalize(u.String()); err == nil && resolve == base && strings.EqualFold(u.Host, base.Host) {
+				resolve = u
+			}
+			continue
+		}
+		if tag.Data == "link" {
+			if !feedMIME(mime) || !slices.Contains(strings.Fields(rel), "alternate") {
 				continue
 			}
-			name := strings.ToLower(path.Base(u.Path))
-			if feedScript(name, u) || name == "rss" || name == "feed" || name == "feeds" || name == "atom" || strings.HasSuffix(name, ".rss") || strings.HasSuffix(name, ".atom") ||
-				(strings.HasSuffix(name, ".xml") && (strings.Contains(name, "rss") || strings.Contains(name, "atom") || strings.Contains(name, "feed") || strings.Contains(name, "news") && strings.Contains(name, "sitemap"))) {
-				add(href)
-			}
+		} else if !discoveryHost(base, u) || !(feedMIME(mime) || feedAnchor(base, u)) {
 			continue
 		}
-		if mime != "application/feed+json" && mime != "application/rss+xml" && mime != "application/atom+xml" && mime != "application/rdf+xml" {
+		raw, err := Normalize(u.String())
+		if err != nil {
 			continue
 		}
-		for _, r := range strings.Fields(rel) {
-			if r == "alternate" && href != "" {
-				add(href)
+		raw = canonicalFeedURL(raw)
+		if tag.Data == "link" {
+			if raw != self && !slices.Contains(advertised, raw) {
+				advertised = append(advertised, raw)
 			}
+		} else if !seen[raw] {
+			anchors = append(anchors, raw)
+			seen[raw] = true
 		}
 	}
-	if len(links) == 0 && base.Path == "/" && (base.Hostname() == "www.heise.de" || base.Hostname() == "heise.de") {
-		add("https://www.heise.de/rss/heise-atom.xml")
+	// Prefer explicit feed declarations, even after a long navigation menu.
+	for _, raw := range anchors {
+		if len(advertised) == maxCandidates {
+			break
+		}
+		if !slices.Contains(advertised, raw) {
+			advertised = append(advertised, raw)
+		}
 	}
-	return links
+	return advertised
 }
 
 type Choice struct {
@@ -116,14 +161,101 @@ func Discover(ctx context.Context, raw string) (string, Result, error) {
 	return discoverWith(ctx, raw, Fetch)
 }
 
-func discoverWith(ctx context.Context, raw string, fetch func(context.Context, string, string, string) (Result, error)) (string, Result, error) {
+type feedFetch func(context.Context, string, string, string) (Result, error)
+
+type discovery struct {
+	fetch     feedFetch
+	seen      map[string]bool
+	resolved  map[string]bool
+	remaining int
+	choices   Choices
+	first     Result
+}
+
+// Check at most eight unique candidates per pass and sixteen overall. The
+// order of completed requests must not affect the order of the chooser.
+func (s *discovery) check(ctx context.Context, base *url.URL, links []string, directories bool) []string {
+	var batch []string
+	for _, link := range links {
+		if s.remaining == 0 || len(batch) == maxCandidates || ctx.Err() != nil {
+			break
+		}
+		link = canonicalFeedURL(link)
+		if !s.seen[link] {
+			batch = append(batch, link)
+			s.remaining--
+			s.seen[link] = true
+		}
+	}
+	results := make([]Result, len(batch))
+	next := make([][]string, len(batch))
+	var wg sync.WaitGroup
+	for worker := 0; worker < min(3, len(batch)); worker++ {
+		wg.Add(1)
+		go func(start int) {
+			defer wg.Done()
+			for i := start; i < len(batch) && ctx.Err() == nil; i += 3 {
+				child, stop := context.WithTimeout(ctx, 5*time.Second)
+				result, err := s.fetch(child, batch[i], "", "")
+				stop()
+				var page *documentError
+				if err == nil {
+					results[i] = result
+				} else if directories && errors.As(err, &page) && len(page.data) <= Limit && discoveryHost(base, page.base) {
+					next[i] = candidates(page.base, page.data)
+				}
+			}
+		}(worker)
+	}
+	wg.Wait()
+	var more []string
+	for i, r := range results {
+		more = append(more, next[i]...)
+		// Different website links often redirect to a single feed. Keep
+		// the first published URL and never expose the redirect target.
+		target := r.resolved
+		if target == "" {
+			target = batch[i]
+		}
+		if len(r.Articles) == 0 || s.resolved[target] {
+			continue
+		}
+		s.resolved[target] = true
+		s.seen[target] = true
+		if len(s.choices.Items) == 0 {
+			s.first = r
+		}
+		s.choices.Items = append(s.choices.Items, Choice{batch[i], r.Title, len(r.Articles)})
+	}
+	return more
+}
+
+func (s *discovery) page(ctx context.Context, base *url.URL, links []string) {
+	more := s.check(ctx, base, links, true)
+	if len(more) > 0 {
+		s.check(ctx, base, more, false)
+	}
+}
+
+func discoverWith(ctx context.Context, raw string, fetch feedFetch) (string, Result, error) {
 	ctx, cancel := context.WithTimeout(ctx, 22*time.Second)
 	defer cancel()
-	address, err := Normalize(strings.TrimSpace(raw))
+	address, err := discoveryURL(raw)
 	if err != nil {
 		return "", Result{}, ErrNoFeed
 	}
 	address = canonicalFeedURL(address)
+	search := discovery{fetch: fetch, seen: map[string]bool{address: true}, resolved: make(map[string]bool), remaining: 2 * maxCandidates}
+	if hint := homepageFeed(address); hint != "" {
+		search.seen[hint] = true
+		search.remaining--
+		child, stop := context.WithTimeout(ctx, 5*time.Second)
+		result, e := fetch(child, hint, "", "")
+		stop()
+		if e == nil && len(result.Articles) > 0 {
+			return hint, result, nil
+		}
+	}
 	out, err := fetch(ctx, address, "", "")
 	var doc *documentError
 	if !errors.As(err, &doc) {
@@ -135,67 +267,44 @@ func discoverWith(ctx context.Context, raw string, fetch func(context.Context, s
 	if len(doc.data) > Limit {
 		return "", Result{}, ErrFeedTooLarge
 	}
-	links := candidates(doc.base, doc.data)
-	seen := map[string]bool{address: true, doc.base.String(): true}
-	var choices Choices
-	var first Result
-	// Keep document order regardless of network timing. Only one directory hop.
-	for round := 0; round < 2 && ctx.Err() == nil; round++ {
-		var batch []string
-		for _, link := range links {
-			if !seen[link] && len(batch) < 8 {
-				batch = append(batch, link)
-				seen[link] = true
-			}
+	original, _ := url.Parse(address)
+	base := doc.base
+	search.seen[base.String()] = true
+	// A redirect to a different site's consent or sign-in page must not
+	// subscribe the reader to that site's news or send it guessed paths.
+	if discoveryHost(original, base) {
+		search.page(ctx, base, candidates(base, doc.data))
+	} else {
+		base = original
+	}
+	home := siteRoot(base.String())
+	if len(search.choices.Items) == 0 && !search.seen[home] {
+		// A pasted article may have no feed metadata of its own. Never carry
+		// its path, fragment, or query string into the homepage request.
+		if hint := homepageFeed(home); hint != "" {
+			search.check(ctx, base, []string{hint}, false)
 		}
-		results := make([]Result, len(batch))
-		directories := make([][]string, len(batch))
-		var wg sync.WaitGroup
-		for worker := 0; worker < 3; worker++ {
-			wg.Add(1)
-			go func(start int) {
-				defer wg.Done()
-				for i := start; i < len(batch) && ctx.Err() == nil; i += 3 {
-					child, stop := context.WithTimeout(ctx, 5*time.Second)
-					result, e := fetch(child, batch[i], "", "")
-					stop()
-					var page *documentError
-					if e == nil {
-						results[i] = result
-					} else if round == 0 && errors.As(e, &page) && len(page.data) <= Limit && page.base.Host == doc.base.Host {
-						directories[i] = candidates(page.base, page.data)
-					}
-				}
-			}(worker)
-		}
-		wg.Wait()
-		links = nil
-		for i, r := range results {
-			links = append(links, directories[i]...)
-			if len(r.Articles) == 0 {
-				continue
-			}
-			if len(choices.Items) == 0 {
-				first = r
-			}
-			choices.Items = append(choices.Items, Choice{batch[i], r.Title, len(r.Articles)})
-		}
-		if len(choices.Items) == 0 && doc.base.Path == "/" {
-			for _, p := range []string{"/feed", "/rss.xml", "/atom.xml", "/sitemap_news.xml"} {
-				u, _ := doc.base.Parse(p)
-				links = append(links, u.String())
-			}
-		}
-		if len(links) == 0 {
-			break
+		if len(search.choices.Items) == 0 {
+			links := search.check(ctx, base, []string{home}, true)
+			search.page(ctx, base, links)
 		}
 	}
-	switch len(choices.Items) {
+	if len(search.choices.Items) == 0 && home != "" {
+		var paths []string
+		for _, suffix := range []string{"feed", "rss.xml", "atom.xml", "feed.xml", "rss", "index.xml", "feed.json", "sitemap_news.xml"} {
+			paths = append(paths, home+suffix)
+		}
+		search.check(ctx, base, paths, false)
+	}
+	switch len(search.choices.Items) {
 	case 0:
+		if ctx.Err() != nil {
+			return "", Result{}, ctx.Err()
+		}
 		return "", Result{}, ErrNoFeed
 	case 1:
-		return choices.Items[0].URL, first, nil
+		return search.choices.Items[0].URL, search.first, nil
 	default:
-		return "", Result{}, &choices
+		return "", Result{}, &search.choices
 	}
 }
