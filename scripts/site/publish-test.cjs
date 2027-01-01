@@ -16,8 +16,8 @@ const body = {'release.json': Buffer.from(metadata).toString('base64'),
 const digest = createHash('sha256').update(canonical(body)).digest('hex')
 const steps = ['authenticate', 'validate', 'prepare', 'release', 'website', 'handbook',
   'activate', 'checkWebsite', 'checkHandbook', 'commit']
-const website = {statusCode: 200, body: metadata}
-const handbook = {statusCode: 200, data: index}
+const website = {statusCode: 200, body: Buffer.from(metadata)}
+const handbook = {statusCode: 200, body: Buffer.from(index)}
 
 function setup(t, options = {}) {
   const dir = fs.mkdtempSync(join(tmpdir(), 'site-'))
@@ -151,8 +151,8 @@ test('a failure before activation cleans partial files, latches across steps and
 
 test('native HTTP checks reject missing, malformed, redirected and mismatched responses', async t => {
   const {active, locked, through, step} = setup(t)
-  for (const [k, response] of [{}, {statusCode:200,body:{}}, {statusCode:301,body:metadata},
-    {statusCode:200,body:metadata.trim()}, {statusCode:200,data:'bad handbook'}].entries()) {
+  for (const [k, response] of [{}, {statusCode:200,body:{}}, {statusCode:301,body:Buffer.from(metadata)},
+    {statusCode:200,body:Buffer.from(metadata.trim())}, {statusCode:200,body:Buffer.from('bad handbook')}].entries()) {
     const id = 'test-' + k
     const docs = k === 4
     await through(id,docs ? 'checkWebsite' : 'activate')

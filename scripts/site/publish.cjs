@@ -128,10 +128,10 @@ function remember(dir, claims) {
 // The two visible HTTP Request nodes fetch the release and handbook entry page.
 // Their results must match the corresponding local files byte for byte.
 function checkEntry(directory, group, input) {
-  const body = input.body ?? input.data
+  const body = input.body
   const file = group === 'website' ? 'release.json' : 'docs/index.html'
-  if (input.statusCode !== 200 || typeof body !== 'string' ||
-      !fs.readFileSync(join(directory, file)).equals(Buffer.from(body))) {
+  if (input.statusCode !== 200 || !Buffer.isBuffer(body) ||
+      !fs.readFileSync(join(directory, file)).equals(body)) {
     throw Error('Public entry mismatch')
   }
 }

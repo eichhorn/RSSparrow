@@ -41,7 +41,17 @@ class RssparrowPublish {
   async execute() {
     const operation = this.getNodeParameter('operation', 0)
     const items = this.getInputData()
-    const result = await execute(String(this.getExecutionId() ?? ''), operation, items.length === 1 ? items[0].json : null)
+    let input = items.length === 1 ? items[0].json : null
+    if (operation === 'checkWebsite' || operation === 'checkHandbook') {
+      // The HTTP node's text mode can reserialize JSON. Preserve bytes, including whitespace.
+      const statusCode = input?.statusCode
+      let body
+      if (statusCode === 200 && items[0].binary?.page) {
+        try { body = await this.helpers.getBinaryDataBuffer(0, 'page') } catch { /* Treat a missing body as a failed check. */ }
+      }
+      input = {statusCode, body}
+    }
+    const result = await execute(String(this.getExecutionId() ?? ''), operation, input)
     return [[{json: result, pairedItem: {item: 0}}]]
   }
 }

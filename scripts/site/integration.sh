@@ -28,7 +28,7 @@ cat >> "$nodes/publish.cjs" <<'JS'
 
 // Exercise the real checkers, serving bytes through the active symlink.
 const fetch = async url => {
-  const {origin, pathname} = new URL(url)
+  const {origin, pathname} = new (require('node:url').URL)(url)
   const docs = origin === 'https://docs.rssparrow.app'
   if (!docs && origin !== 'https://rssparrow.app') throw Error('Unexpected public origin')
   const name = (docs ? 'docs/' : '') + (pathname === '/' ? 'index.html' : pathname.slice(1))
@@ -38,6 +38,11 @@ const fetch = async url => {
   const bytes = fs.readFileSync(current + '/' + name)
   fs.appendFileSync('/tmp/checks', fs.readlinkSync(current) + ' ' + name + '\n')
   return new Response(bytes)
+}
+const checkProbe = checkEntry
+checkEntry = (directory, group, input) => {
+  console.info('Probe', group, 'status', input.statusCode, 'bytes', input.body?.length)
+  return checkProbe(directory, group, input)
 }
 JS
 cat > "$nodes/TestAlert.node.js" <<'JS'

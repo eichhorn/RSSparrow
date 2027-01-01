@@ -326,8 +326,8 @@
             "response": {
               "fullResponse": true,
               "neverError": true,
-              "responseFormat": "text",
-              "outputPropertyName": "body"
+              "responseFormat": "file",
+              "outputPropertyName": "page"
             }
           }
         }
@@ -424,8 +424,8 @@
             "response": {
               "fullResponse": true,
               "neverError": true,
-              "responseFormat": "text",
-              "outputPropertyName": "body"
+              "responseFormat": "file",
+              "outputPropertyName": "page"
             }
           }
         }
