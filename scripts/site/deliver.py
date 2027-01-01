@@ -24,9 +24,15 @@ def read_json(req, timeout):
 
 
 def encode(path):
-    files = {f: base64.b64encode((path / f).read_bytes()).decode('ascii')
-             for f in ('release.json', 'docs.tar.gz', 'SHA256SUMS')}
-    return json.dumps(files, sort_keys=True, separators=(',', ':')).encode('ascii')
+    entries = [path / 'release.json', *(path / 'docs').iterdir()]
+    if any(entry.is_symlink() or not entry.is_file() for entry in entries):
+        raise ValueError('Unexpected public entry')
+    files = {f.relative_to(path).as_posix(): base64.b64encode(f.read_bytes()).decode('ascii')
+             for f in entries}
+    body = json.dumps(files, sort_keys=True, separators=(',', ':')).encode('ascii')
+    if len(body) > 1024 * 1024:
+        raise ValueError('Site exceeds the webhook limit')
+    return body
 
 
 def send(body):

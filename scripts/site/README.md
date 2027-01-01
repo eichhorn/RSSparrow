@@ -1,46 +1,41 @@
-# Stable website delivery
-
-This is publishing infrastructure for the RSSparrow website and handbook. Reader installations do not need this stack. The publisher has no application, database, Docker socket or repository write access.
+# Stable website delivery through n8n
 
 ## Decision and triggers
 
-Keep the pages static. GitHub Actions creates one verified bundle. An authenticated request starts an n8n workflow which stages the bundle and switches both sites together. There is no scheduled check for releases. A reader visiting a page needs no JavaScript or GitHub request to see the correct version.
+The existing n8n service owns publication. It runs one private node with fixed destinations. There is no separate receiver service, scheduled release check, Docker socket or path from GitHub to the reader. Both sites stay static. Readers do not need JavaScript or a GitHub connection to see the current version.
 
-- The site job follows a successful **Publish approved release** run on main. It checks the source repository, workflow, tag commit and channel. Previews and drafts cannot update stable.
-- Changes to the handbook, website workflow or bundle builder on main also refresh the current documentation if VERSION matches the latest immutable release. Changes for a future version stay unpublished.
-- **Publish stable website and handbook** can be run manually on main with the current stable version without its leading v. This is the recovery and repeat-test path. It creates no tag, release, image or alias.
-- A pull request has no deployment step. It checks the existing public downloads when VERSION matches and runs the import and execution test on a temporary, internal Docker network.
+- The website job follows **Publish approved release** on main. It checks the source repository, workflow, tag commit and channel. Previews and drafts cannot update stable.
+- Changes to the handbook, website workflow or bundle builder on main refresh documentation when VERSION matches the latest immutable release. Changes for future versions stay unpublished.
+- **Publish stable website and handbook** accepts the exact current stable version without its leading v for manual repeat tests. It creates no tag, release, image or alias.
+- Pull requests verify downloads where possible and run the n8n integration test on an isolated GitHub runner. The deployment job is skipped.
 
-## Sources and validation
+## Verification and trust
 
-The latest immutable GitHub release supplies the tag, timestamp, URLs and checksums. The job compares all downloaded bytes to their asset digests, verifies SHA256SUMS, and compares the pinned image with the version, stable and latest manifests. On publication it retries propagation delays every 30 seconds for up to 15 minutes. A new source revision or a changed stable release stops delivery.
+The latest immutable GitHub release supplies the tag, timestamp, URLs and checksums. The job compares all downloaded bytes to asset digests, verifies SHA256SUMS and checks the version, stable and latest image manifests. Publication retries propagation delays every 30 seconds for up to 15 minutes. A different main revision or stable release stops delivery.
 
-The installer, version badges, download links, roadmap and public release.json all use the same release metadata. The handbook is generated from the matching main checkout with the published Compose file and release path inserted in an isolated copy. The renderer verifies code examples, links and version stamps. A version-matched docs/site-highlight.json is optional. Otherwise the first matching roadmap or changelog entry supplies the highlight. Review the allowlists in render.py when adding pages or static file types. A new installation command format requires coordinated changes to the builder and receiver.
+The installer, version badges, download links, roadmap and release.json all use the same release metadata. The handbook build inserts the published Compose file and release path into an isolated copy of the matching checkout. The builder checks code examples, links and version stamps. A version-matched docs/site-highlight.json is optional. Otherwise the matching roadmap or changelog entry supplies the highlight. Review the allowlist when adding pages or static file types. A new installer format requires coordinated changes to the builder and the private node.
 
-## Trust boundary
+The website job has GitHub OIDC permission. The audience binds a fixed HTTPS endpoint to the SHA-256 digest of a canonical JSON object of base64 files. The n8n node verifies the issuer, signature, repository and owner IDs, main workflow revision, runner, event, time and one-use token identifier. Execution payload storage is disabled. Neither credentials nor commands are accepted as configuration from the request.
 
-Only the website job has GitHub OIDC permission. The audience binds the HTTPS endpoint to the SHA-256 digest of the exact request. The receiver checks the issuer, signature, repository and owner IDs, main workflow revision, runner, event, time and one-use token identifier. It forwards only a short-lived random ticket to n8n. The next ticket is bound to the same execution. The receiver accepts no remote command, destination, archive path or arbitrary template. Execution payload storage is disabled in this workflow.
+## Operations
 
-The bundled Compose file is for a dedicated site receiver. Provide SITE_ROOT as a directory outside the web root, SITE_UID and SITE_GID as its unprivileged owner, and SITE_NETWORK as the existing network shared with n8n and the web server. The only writable bind mount is SITE_ROOT. No host port is published. Never give the workflow access to the Docker socket or the website parent directory.
+1. Preserve the existing site outside the writable snapshot root. Copy the public files and docs subdirectory into site-start under the snapshot root. Point current to site-start with a relative symlink. Ensure the n8n service account owns that directory. The web server must be able to follow a link to current within its own read-only volume.
+2. Place RssparrowPublish.node.js, identity.cjs, render.cjs and publish.cjs in the read-only extension directory. Add compose.override.yaml to the existing n8n project. Verify the merged configuration, including other custom extension paths if present. The override adds two mounts to the existing service. It leaves access for general file nodes unchanged.
+3. Import workflow.json as an inactive draft after checking the ID. Publish the workflow and recreate just the existing n8n service to load the node and mounts. Check the internal production webhook. No other workflow needs editing.
+4. Adapt nginx.location to the existing static site prefix. Forward just the exact POST path. Validate the configuration before reload. An unsigned request and one with an invalid signature must return 401. Compare all existing files before switching the serving path.
+5. Trigger the website job for the current stable release. Verify the GitHub receipt, the n8n log, both public sites and release.json. Keep a backup outside the snapshot root.
 
-## Initial setup and recovery
+The single local writer refuses older runs, mismatched pins and downgrades. It switches one relative symlink and checks public HTML, metadata, style, scripts and handbook assets over HTTPS. Failed checks restore the previous snapshot. Loading the node and the next delivery both check the recovery journal. Keep the bootstrap and up to three prior snapshots. For recovery, disable ingress, check the active pointer and retry just the website workflow. Reinstall the four reviewed node files and restart n8n when changing the node itself.
 
-1. Preserve the existing site outside the receiver mount. Copy its public files and docs subdirectory into SITE_ROOT/site-start and set a relative current symlink to site-start. The web server must be able to follow a link to current within its own read-only volume. Check file counts and compare every file before changing the serving path.
-2. Validate Compose and build the receiver locally. Import workflow.json as an inactive draft after checking its ID is unused. Verify the Docker DNS names, publish the workflow and check its production webhook on the internal network.
-3. Adapt nginx.location to the existing site prefix. Forward just the exact POST route to /notify. Keep /stage and /activate internal. Test the configuration before reload. An unsigned request must return 401.
-4. Trigger the website job for the already published stable version. Verify the GitHub job receipt and receiver log, the public release.json and both public sites. Keep the previous site copy until verified.
+## Tests
 
-The receiver locks the entire update. It refuses older runs, damaged bundles, mismatched image pins and downgrades. It switches a single relative symlink and checks the public HTML, metadata, style and script bytes over HTTPS. Failed checks restore the previous snapshot. Startup recovers an interrupted switch using a journal. Keep the bootstrap and up to three preceding snapshots. After an interruption check the active pointer and retry only the website workflow. Disable the exact ingress route before manual recovery.
-
-## Verification
-
-Run the following checks from the repository root with Python 3.11 or newer, PyJWT with cryptography, Node, Bash and jq available.
+Run the following checks from the repository root with Node.js, Python 3, Bash and jq.
 
 ```sh
 npm ci --prefix scripts/handbook --ignore-scripts --no-audit --no-fund
 node scripts/site-bundle-test.cjs
-python3 -B -m unittest discover -s scripts/site -p '*test*.py' -v
-docker compose -f scripts/site/compose.yaml config -q
+node --test scripts/site/*-test.cjs
+python3 -B -m unittest discover -s scripts/site -p 'test_*.py' -v
 ```
 
-The additional pull request exercise uses a temporary signing key, the public bundle when available and a disposable n8n instance. It checks both callbacks and rejects unsigned, modified and replayed requests. It does not validate production routing or the live GitHub issuer. Those checks require the separate signed delivery from main.
+The pull request exercise loads the node into stock n8n on the Actions runner with networking disabled. Temporary verification keys and public file checks are substituted only in the test copy. The test checks the public release bundle when available and rejects unsigned, modified and replayed requests. The live issuer and public routing are verified only by the signed main job.

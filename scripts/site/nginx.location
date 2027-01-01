@@ -1,13 +1,15 @@
     location = /rssparrow/_hooks/site {
         if ($request_method != POST) { return 405; }
-        client_max_body_size 512k;
-        client_body_buffer_size 512k;
+        if ($http_authorization !~ "^Bearer [A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$") { return 401; }
+        client_max_body_size 1m;
+        client_body_buffer_size 1m;
         resolver 127.0.0.11 valid=10s ipv6=off;
-        set $site_receiver rssparrow-site:8181;
-        proxy_pass http://$site_receiver/notify;
+        set $site_workflow n8n:5678;
+        proxy_pass http://$site_workflow/webhook/rssparrow-stable-site;
         proxy_pass_request_headers off;
         proxy_set_header Authorization $http_authorization;
-        proxy_set_header Content-Type $content_type;
+        proxy_set_header Content-Type application/json;
+        proxy_set_header Host $host;
         proxy_connect_timeout 5s;
         proxy_read_timeout 80s;
         proxy_next_upstream off;

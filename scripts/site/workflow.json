@@ -5,7 +5,7 @@
   "nodes": [
     {
       "id": "ed7676fd-a6d9-481f-9fce-e8b6630d3aea",
-      "name": "Receive signed site request",
+      "name": "Receive stable site",
       "position": [
         0,
         0
@@ -16,99 +16,56 @@
       "parameters": {
         "httpMethod": "POST",
         "path": "rssparrow-stable-site",
-        "responseMode": "lastNode",
-        "responseData": "firstEntryJson",
+        "responseMode": "responseNode",
         "options": {}
       }
     },
     {
       "id": "8818ceae-11af-4db7-9f03-b335b2bf8681",
-      "name": "Stage website and handbook",
+      "name": "Verify and publish both sites",
       "position": [
         310,
         0
       ],
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "parameters": {
-        "method": "POST",
-        "url": "http://rssparrow-site:8181/stage",
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "X-Site-Ticket",
-              "value": "={{ $json.body.ticket }}"
-            },
-            {
-              "name": "X-Site-Execution",
-              "value": "={{ String($execution.id) }}"
-            }
-          ]
-        },
-        "options": {
-          "timeout": 50000,
-          "redirect": {
-            "redirect": {
-              "followRedirects": false
-            }
-          }
-        }
-      }
+      "type": "CUSTOM.rssparrowPublish",
+      "typeVersion": 1,
+      "parameters": {}
     },
     {
       "id": "eb01fac2-4512-4f1d-8cd1-227ef9afc69a",
-      "name": "Activate and verify both sites",
+      "name": "Return publication receipt",
       "position": [
         620,
         0
       ],
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
       "parameters": {
-        "method": "POST",
-        "url": "http://rssparrow-site:8181/activate",
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "X-Site-Ticket",
-              "value": "={{ $json.ticket }}"
-            },
-            {
-              "name": "X-Site-Execution",
-              "value": "={{ String($execution.id) }}"
-            }
-          ]
-        },
+        "respondWith": "json",
+        "responseBody": "={{ $json.result }}",
         "options": {
-          "timeout": 50000,
-          "redirect": {
-            "redirect": {
-              "followRedirects": false
-            }
-          }
+          "responseCode": "={{ $json.code }}"
         }
       }
     }
   ],
   "connections": {
-    "Receive signed site request": {
+    "Receive stable site": {
       "main": [
         [
           {
-            "node": "Stage website and handbook",
+            "node": "Verify and publish both sites",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Stage website and handbook": {
+    "Verify and publish both sites": {
       "main": [
         [
           {
-            "node": "Activate and verify both sites",
+            "node": "Return publication receipt",
             "type": "main",
             "index": 0
           }

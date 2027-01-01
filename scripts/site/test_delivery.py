@@ -15,8 +15,8 @@ class DeliveryTest(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.folder = Path(temp.name)
         (self.folder / 'release.json').write_text('{"version":"0.3.2.2"}')
-        for file in ('docs.tar.gz', 'SHA256SUMS'):
-            (self.folder / file).write_bytes(b'test')
+        (self.folder / 'docs').mkdir()
+        (self.folder / 'docs/index.html').write_bytes(b'test')
         env = patch.dict(os.environ, ACTIONS_ID_TOKEN_REQUEST_URL='https://example.org/identity?api=1',
                          ACTIONS_ID_TOKEN_REQUEST_TOKEN='fixture',
                          GITHUB_STEP_SUMMARY=str(self.folder / 'result'))

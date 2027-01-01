@@ -132,16 +132,10 @@ function bundle(input, output) {
     for (const script of ['handbook.cjs', 'handbook/check.mjs']) {
       execFileSync(process.execPath, [join(__dirname, script), pages], {cwd: work, stdio: 'inherit'})
     }
-    const archive = join(work, 'docs.tar.gz')
-    execFileSync('python3', [join(__dirname, 'handbook/archive.py'), pages, archive])
-    fs.writeFileSync(join(work, 'release.json'), JSON.stringify(metadata, null, 2) + '\n')
-    const files = ['release.json', 'docs.tar.gz']
-    fs.writeFileSync(join(work, 'SHA256SUMS'), checksums(work, files))
     fs.mkdirSync(output, {recursive: true})
     assert.equal(fs.readdirSync(output).length, 0, 'Use an empty output directory')
-    for (const file of [...files, 'SHA256SUMS']) {
-      fs.copyFileSync(join(work, file), join(output, file), fs.constants.COPYFILE_EXCL)
-    }
+    fs.writeFileSync(join(output, 'release.json'), JSON.stringify(metadata, null, 2) + '\n', {flag: 'wx'})
+    fs.cpSync(pages, join(output, 'docs'), {recursive: true, errorOnExist: true, force: false})
     console.log('Verified stable website bundle for ' + metadata.tag)
   } finally {
     fs.rmSync(work, {recursive: true, force: true})

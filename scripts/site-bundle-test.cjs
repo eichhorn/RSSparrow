@@ -2,7 +2,6 @@
 // Network-free checks run in the ordinary isolated CI checkout. When the handbook
 // dependencies are installed, also exercise rendering, archiving and reproducibility.
 const assert = require('node:assert/strict')
-const {execFileSync} = require('node:child_process')
 const {createHash} = require('node:crypto')
 const fs = require('node:fs')
 const {tmpdir} = require('node:os')
@@ -85,13 +84,15 @@ try {
     } finally {
       process.chdir(cwd)
     }
-    assert.equal(read('one/SHA256SUMS'), read('two/SHA256SUMS'))
+    assert.equal(read('one/release.json'), read('two/release.json'))
     assert.equal(JSON.parse(read('one/release.json')).highlight.title, 'Edited')
-    const archive = join(dir, 'one/docs.tar.gz')
-    const names = execFileSync('tar', ['-tzf', archive], {encoding: 'utf8'}).trim().split('\n')
+    const names = fs.readdirSync(join(dir, 'one/docs'))
+    for (const name of names) {
+      assert.deepEqual(fs.readFileSync(join(dir, 'one/docs', name)), fs.readFileSync(join(dir, 'two/docs', name)))
+    }
     assert.ok(names.includes('index.html') && names.includes('compose.html') && names.includes('browser.html'))
     assert.ok(names.every(name => /^[a-z0-9-]+\.(html|css|js|woff2|txt|svg)$/.test(name)))
-    const html = execFileSync('tar', ['-xOzf', archive, 'compose.html'], {encoding: 'utf8'})
+    const html = read('one/docs/compose.html')
     assert.ok(html.includes(image) && html.includes(metadata.compose))
   }
   console.log('Stable website bundle checks passed.')
