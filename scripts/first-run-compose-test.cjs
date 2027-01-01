@@ -19,7 +19,16 @@ function checkSecrets() {
   assert.equal(init().status, 0)
   names.forEach((name, i) => assert.ok(fs.readFileSync(file(name)).equals(original[i]), name))
 
-  fs.renameSync(file('app_encryption_key'), file('mail_key'))
+  assert.equal(original[2].length, 44)
+  const raw = Buffer.from(original[2].toString(), 'base64')
+  assert.equal(raw.length, 32)
+  assert.equal(raw.toString('base64'), original[2].toString())
+  fs.unlinkSync(file('app_encryption_key'))
+  fs.writeFileSync(file('app_encryption_key'), Buffer.alloc(44, 33))
+  assert.notEqual(init().status, 0)
+  fs.unlinkSync(file('app_encryption_key'))
+  fs.writeFileSync(file('mail_key'), raw)
+  original[2] = raw
   assert.equal(init().status, 0)
   assert.ok(fs.readFileSync(file('app_encryption_key')).equals(original[2]))
   fs.unlinkSync(file('mail_key'))

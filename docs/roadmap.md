@@ -1,5 +1,9 @@
 # Roadmap
 
+## v0.3.1 · Installation and upgrades
+
+New installations generate a Base64 application key. Existing binary keys remain valid.
+
 ## v0.3.0 · Web reader and feed hub
 
 The first stable release brings feed collection, reading, rules, offline storage, account management and optional integrations together on one self-hosted server.

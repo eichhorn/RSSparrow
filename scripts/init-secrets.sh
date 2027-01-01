@@ -30,11 +30,22 @@ if [ -e secrets/mail_key ]; then
 fi
 if [ ! -e secrets/app_encryption_key ]; then
  tmp=$(mktemp secrets/.key.XXXXXX)
- openssl rand 32 > "$tmp"
+ openssl rand -base64 32 | tr -d '\n' > "$tmp"
+ test "$(wc -c < "$tmp")" -eq 44
  chmod 444 "$tmp"
  mv "$tmp" secrets/app_encryption_key
 fi
-test "$(wc -c < secrets/app_encryption_key)" -eq 32
+key=secrets/app_encryption_key
+if [ "$(wc -c < "$key")" -ne 32 ]; then
+  # Accept one canonical, padded Base64 line with optional LF or CRLF.
+  LC_ALL=C awk -v bytes="$(wc -c < "$key")" '
+    NR != 1 { exit 1 }
+    bytes == 46 { sub(/\r$/, "") }
+    length != 44 || /[^A-Za-z0-9+\/=]/ || index($0,"=") != 44 { exit 1 }
+    substr($0,43,1) !~ /[AEIMQUYcgkosw048]/ { exit 1 }
+    END { if (NR != 1) exit 1 }
+  ' "$key" || { echo "Invalid application encryption key" >&2; exit 1; }
+fi
 if [ ! -e secrets/smtp_password ]; then
  (set -C; : > secrets/smtp_password)
  chmod 444 secrets/smtp_password

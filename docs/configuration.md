@@ -35,7 +35,7 @@ For a worked example, see [Compose and Traefik](traefik.md) with an optional [SM
 | PGSSLMODE | Bundled isolated network uses disable. Use certificate verification with remote PostgreSQL. |
 | POSTGRES_DB / POSTGRES_USER / POSTGRES_PASSWORD_FILE | Database container initialization only. Keep the bootstrap administrator separate from the runtime role. |
 | RSSPARROW_DB_PASSWORD_FILE | Application role password file mounted on database clients. Replacing a file alone does not rotate a PostgreSQL role. |
-| RSSPARROW_APP_ENCRYPTION_KEY_FILE | Persistent 32-byte binary key for protected settings. Back up with the database and restrict access. |
+| RSSPARROW_APP_ENCRYPTION_KEY_FILE | Persistent [application key](file-layout.md#application-encryption-key) (44 Base64 characters or 32 legacy binary bytes) for protected settings. Back up with the database and restrict access. |
 
 ## Bootstrap
 

@@ -10,6 +10,12 @@ This example is for a provisioned PostgreSQL 18 instance with two HTTPS origins,
 4. Create an owner-only secrets directory. Copy the original db_password, app_password, app_encryption_key and oidc_client_secret into it. Add smtp_password, empty when SMTP authentication is unused. Ensure each container can read its assigned files, including UID 65532 for the API. File-backed Compose secrets retain host permissions. Never commit the directory or the deployment environment.
 5. The backend is internal. API and worker also use the project frontend for outbound access. Check Docker address pool availability and LAN/VPN overlap before cutover.
 
+## Database bootstrap and key format
+
+PostgreSQL runs config/init-db.sql only when initializing an empty cluster. The read-only mount creates the limited rssparrow login, reads its password from the app_password secret, revokes public schema creation from PUBLIC and grants schema usage and creation to the application role. Editing the file does not update existing roles or rotate their passwords. Application migrations run independently.
+
+Use v0.3.1 or later for [Base64 application keys](../../docs/file-layout.md#application-encryption-key). The v0.3.0 image requires raw binary.
+
 ## Migration and rollback
 
 Stop writes and take a PostgreSQL dump. Back up the database, environment, configuration and secrets together in encrypted storage. Verify a restore in an isolated project. Preserve the exact 32 binary bytes of the former mail_key as app_encryption_key. Never generate a replacement on upgrade. The compatibility variable in this example allows the pinned v0.3.0 binary to read the same file.

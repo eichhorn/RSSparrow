@@ -1,5 +1,11 @@
 # File layout
 
+## Application encryption key
+
+Starting with v0.3.1, new installations encode 32 random bytes as one 44-character standard Base64 line including the final padding character. LF or CRLF at the end is optional. Treat this text as a secret. Base64 is reversible. Never commit it, put it in Compose environment values or print it in logs. Keep an encrypted backup alongside your database backup.
+
+For an existing installation leave the original key in place. The API reads exactly 32 bytes as a legacy binary key before considering text decoding, including any trailing whitespace. To change the representation, upgrade every API instance first. Stop writers, back up both the key and database, encode the original 32 bytes once using a local Base64 encoder, and verify a byte-for-byte round trip before replacing the file. Preserve file permissions and recreate containers to refresh bind mounts. If a legacy mail_key link exists, archive it outside the active secrets directory before switching formats. Restore the original binary file for v0.3.0. Generating a different key makes previously encrypted settings unreadable.
+
 ## Key migration
 
 Back up the original key with the database before changing templates. For existing file-based deployments run `sh scripts/init-secrets.sh` from the project root after verifying the original secrets directory. For generated volumes use the updated init service with the original project and original volumes before starting the API. Both initializers preserve an existing mail_key by linking it to app_encryption_key and reject conflicting contents. If the original is missing, restore the backup first.
@@ -62,7 +68,7 @@ docker compose config -q
 | secrets/db_password | PostgreSQL administrator password |
 | secrets/app_password | Application database password |
 | secrets/setup_code | First administrator verification |
-| secrets/app_encryption_key | Exactly 32 binary bytes. Preserve the original key. |
+| secrets/app_encryption_key | 44 Base64 characters on new installs or 32 legacy binary bytes. Preserve the original key. |
 | secrets/smtp_password | Empty placeholder until SMTP authentication is configured |
 | compose.first-run.yaml | Alternative standalone source stack with generated volumes |
 | deploy/quickstart/compose.yaml | Rolling stable registry template |

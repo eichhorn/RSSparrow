@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## v0.3.1
+
+- Generate padded Base64 application keys on fresh installs and keep existing binary keys readable.
 
 - Support RSSPARROW_APP_ENCRYPTION_KEY_FILE with a fallback for existing installations.
 - Preserve binary keys during initialization and add a single-file production example for existing OIDC deployments.

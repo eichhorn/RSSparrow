@@ -6,6 +6,7 @@ import (
 	"crypto/cipher"
 	"crypto/tls"
 	"crypto/x509"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -47,7 +48,19 @@ func appEncryptionKey() (cipher.AEAD, error) {
 		return nil, e
 	}
 	if len(key) != 32 {
-		return nil, errors.New("invalid application encryption key length")
+		// Inspect raw length first: legacy keys can end in whitespace.
+		encoded, ok := strings.CutSuffix(string(key), "\n")
+		if ok {
+			encoded = strings.TrimSuffix(encoded, "\r")
+		}
+		if len(encoded) != 44 {
+			return nil, errors.New("invalid application encryption key")
+		}
+		decoded, err := base64.StdEncoding.Strict().DecodeString(encoded)
+		if err != nil || len(decoded) != 32 || base64.StdEncoding.EncodeToString(decoded) != encoded {
+			return nil, errors.New("invalid application encryption key")
+		}
+		key = decoded
 	}
 	b, e := aes.NewCipher(key)
 	if e != nil {
