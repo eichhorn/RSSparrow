@@ -46,3 +46,21 @@ class DeliveryTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             deliver.send(self.data)
         self.assertFalse((self.folder / 'result').exists())
+
+    @patch('deliver.read_json')
+    def test_signed_failure_notice(self, read):
+        for phase in ('verify', 'build', 'deliver'):
+            read.reset_mock()
+            read.side_effect = [{'value': 'fixture'}, {'status': 'reported'}]
+            deliver.report(phase)
+            data = ('{"failure":"' + phase + '"}').encode('ascii')
+            self.assertEqual(read.call_args_list[1][0][0].data, data)
+            audience = parse.parse_qs(parse.urlsplit(read.call_args_list[0][0][0].full_url).query)['audience']
+            self.assertEqual(audience, [deliver.ENDPOINT + '#sha256=' + hashlib.sha256(data).hexdigest()])
+        read.reset_mock()
+        with self.assertRaises(ValueError):
+            deliver.report('untrusted input')
+        read.assert_not_called()
+        read.side_effect = [{'value': 'fixture'}, {'status': 'verified'}]
+        with self.assertRaises(SystemExit):
+            deliver.report('build')
