@@ -1,5 +1,13 @@
 name: Publish stable website and handbook
 on:
+  pull_request:
+    paths:
+      - '.github/workflows/site.yml'
+      - 'scripts/site/**'
+      - 'scripts/site-bundle*.cjs'
+      - 'scripts/handbook*'
+      - 'scripts/handbook/**'
+      - 'docs/**'
   workflow_run:
     workflows: ["Publish approved release"]
     types: [completed]
@@ -21,11 +29,28 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: rssparrow-stable-site
+  group: rssparrow-stable-site-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: false
 jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Test release packaging, rendering and signature checks
+        run: |
+          bash -n scripts/site/prepare.sh
+          npm ci --prefix scripts/handbook --ignore-scripts --no-audit --no-fund
+          node scripts/site-bundle-test.cjs
+          python3 -m venv "$RUNNER_TEMP/identity"
+          "$RUNNER_TEMP/identity/bin/pip" install --disable-pip-version-check 'PyJWT[crypto]>=2.10.1,<3'
+          "$RUNNER_TEMP/identity/bin/python" -B -m unittest discover -s scripts/site -p '*test*.py' -v
   website:
+    needs: verify
     if: >-
+      github.event_name != 'pull_request' &&
       github.repository == 'eichhorn/RSSparrow' && github.ref == 'refs/heads/main' &&
       (github.event_name != 'workflow_run' ||
        (github.event.workflow_run.conclusion == 'success' &&
