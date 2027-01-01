@@ -29,6 +29,8 @@ The 22-second search allows up to 16 candidate checks in addition to the submitt
 
 Exact `github.com/<owner>/<repo>` and `github.com/<owner>/<repo>/releases` URLs go straight to the repository's HTTPS `releases.atom` feed. A trailing `.git` on the repository name is stripped. This route requires a readable feed with entries and never falls back to the GitHub homepage. Other paths and URLs with queries skip this shortcut.
 
+Feed requests upgrade a plain HTTP redirect from an HTTPS response to HTTPS on the destination host before sending it. The upgrade applies only to default URLs without an explicit port. TLS verification, public address checks, redirect limits and cross-host validator removal still apply. Failed upgrades never fall back to HTTP. Article requests retain the strict redirect policy.
+
 Initial subscription checks and worker refreshes use the same feed decoder. A UTF-8 byte order mark takes priority over an XML declaration, then the HTTP charset supplies a fallback. The decoder normalizes supported legacy encodings to UTF-8 before validation and unmarshalling. The original and converted documents must each fit within 2,000,000 bytes.
 
 A recognized XML feed that fails on a forbidden control character gets one strict retry. The retry replaces illegal ASCII controls in CDATA with spaces and preserves tabs and line endings. XML directives, structural limits and OPML checks remain unchanged. A recognized but invalid feed never supplies HTML discovery links. Public errors identify the failure category without echoing publisher data.

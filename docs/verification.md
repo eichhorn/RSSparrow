@@ -18,6 +18,8 @@ Check that linked feeds and the two groups of [common paths](architecture.md#fee
 
 On a disposable instance, test the [preview](browser.md) with a public HTTPS article that prompts for cookies. Check **Unlimited** as the initial duration. Cancel a preview and run a test without saving. Both should leave the previous preference intact. Verify and save a choice, reopen the article and check that any earlier publisher expiry applies. Repeat with a one-day limit, then remove the preferences. With the overlay disabled, check the manual form.
 
+Run `go test -count=1 -run TestLegacyFeedRedirect ./internal/feeds` to check HTTPS-only feed redirects, cross-host validators, disallowed destinations, redirect loops and the unchanged article policy.
+
 ## Feed compatibility
 
 ### Offline coverage for v0.3.2.1

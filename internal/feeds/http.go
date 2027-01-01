@@ -99,18 +99,32 @@ var client = &http.Client{
 	Timeout: 25 * time.Second,
 	Transport: &http.Transport{DialContext: dial, MaxIdleConns: 16, IdleConnTimeout: 45 * time.Second,
 		TLSHandshakeTimeout: 7 * time.Second, ResponseHeaderTimeout: 10 * time.Second, MaxResponseHeaderBytes: 65536},
-	CheckRedirect: func(req *http.Request, via []*http.Request) error {
-		previous := via[len(via)-1].URL
-		if len(via) > 4 || previous.Scheme == "https" && req.URL.Scheme != "https" {
+	CheckRedirect: checkRedirect,
+}
+
+func checkRedirect(req *http.Request, via []*http.Request) error {
+	previous := via[len(via)-1].URL
+	if len(via) > 4 || previous.Scheme == "https" && req.URL.Scheme != "https" {
+		return denied
+	}
+	if req.URL.Host != via[0].URL.Host {
+		req.Header.Del("If-None-Match")
+		req.Header.Del("If-Modified-Since")
+	}
+	_, err := Normalize(req.URL.String())
+	return err
+}
+
+// Some publishers still advertise a legacy HTTP Location from an HTTPS
+// feed. Try only its secure equivalent. Never retry over plain HTTP.
+func feedRedirect(req *http.Request, via []*http.Request) error {
+	if via[len(via)-1].URL.Scheme == "https" && req.URL.Scheme == "http" {
+		if req.URL.Port() != "" || req.URL.Hostname() == "" || req.URL.Opaque != "" {
 			return denied
 		}
-		if req.URL.Host != via[0].URL.Host {
-			req.Header.Del("If-None-Match")
-			req.Header.Del("If-Modified-Since")
-		}
-		_, err := Normalize(req.URL.String())
-		return err
-	},
+		req.URL.Scheme = "https"
+	}
+	return checkRedirect(req, via)
 }
 
 type Result struct {
@@ -151,7 +165,9 @@ func fetchMeasured(ctx context.Context, raw, etag, modified string) (Result, err
 	if modified != "" {
 		req.Header.Set("If-Modified-Since", modified)
 	}
-	resp, err := client.Do(req)
+	reader := *client
+	reader.CheckRedirect = feedRedirect
+	resp, err := reader.Do(req)
 	if err != nil {
 		return out, err
 	}
