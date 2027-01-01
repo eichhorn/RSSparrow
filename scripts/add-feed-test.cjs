@@ -29,3 +29,14 @@ for(const [id,,, ,sources] of picker.feedTopics){
  for(const [,url] of sources)assert.equal(new URL('https://'+url).protocol,'https:')
 }
 console.log('Add Feed source ranking and release addresses passed')
+
+const app = fs.readFileSync(path.join(__dirname, '../internal/web/static/app.js'), 'utf8')
+const localized = vm.runInNewContext(app.slice(0,app.indexOf('function report(')) + '\n;({feedErrors,english})',{defaults:{},english:{}})
+for(const [code,match] of [
+ ['feed_encoding',/encoding/], ['invalid_feed',/invalid data/], ['feed_too_large',/2 MB/]
+]){
+ const de=localized.feedErrors[code]
+ assert.ok(de && de!==localized.feedErrors.no_feed)
+ assert.match(localized.english[de],match)
+}
+console.log('Feed error messages available in German and English')

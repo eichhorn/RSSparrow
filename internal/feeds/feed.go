@@ -98,6 +98,10 @@ func Decode(data []byte, out any) error {
 	if len(data) > Limit {
 		return errors.New("document too large")
 	}
+	return decodeXML(data, out, nil)
+}
+
+func decodeXML(data []byte, out any, m *Measurement) error {
 	dec := xml.NewDecoder(bytes.NewReader(data))
 	depth, count, roots := 0, 0, 0
 	for {
@@ -108,12 +112,15 @@ func Decode(data []byte, out any) error {
 		if err != nil {
 			return err
 		}
-		switch tok.(type) {
+		switch tok := tok.(type) {
 		case xml.Directive:
 			return errors.New("directives disabled")
 		case xml.StartElement:
 			if depth == 0 {
 				roots++
+				if roots == 1 && m != nil {
+					m.Kind = map[string]string{"rss": "RSS", "RDF": "RDF", "feed": "Atom", "urlset": "News sitemap"}[tok.Name.Local]
+				}
 			}
 			depth++
 			count++
@@ -123,7 +130,7 @@ func Decode(data []byte, out any) error {
 		case xml.EndElement:
 			depth--
 		case xml.CharData:
-			if depth == 0 && len(bytes.TrimSpace(tok.(xml.CharData))) > 0 {
+			if depth == 0 && len(bytes.TrimSpace(tok)) > 0 {
 				return errors.New("unexpected text")
 			}
 		}
@@ -132,7 +139,16 @@ func Decode(data []byte, out any) error {
 }
 
 func Parse(data []byte, base string) (string, []Article, error) {
+	return parseFeed(data, base, "", &Measurement{})
+}
+
+func parseFeed(data []byte, base, contentType string, m *Measurement) (string, []Article, error) {
+	data, err := feedUTF8(data, contentType, m)
+	if err != nil {
+		return "", nil, err
+	}
 	if bytes.HasPrefix(bytes.TrimSpace(data), []byte("{")) {
+		m.Kind = "JSON Feed"
 		return parseJSON(data, base)
 	}
 	var doc struct {
@@ -143,7 +159,17 @@ func Parse(data []byte, base string) (string, []Article, error) {
 		Entries []Entry   `xml:"entry"`
 		Title   string    `xml:"title"`
 	}
-	if err := Decode(data, &doc); err != nil {
+	err = decodeXML(data, &doc, m)
+	var syntax *xml.SyntaxError
+	if m.Kind != "" && errors.As(err, &syntax) && strings.HasPrefix(syntax.Msg, "illegal character code U+00") {
+		// Retry feed CDATA only. The strict pass rejects any remaining
+		// invalid text, directives and structural errors before unmarshalling.
+		err = decodeXML(cleanFeedCDATA(data), &doc, m)
+	}
+	if err != nil {
+		if m.Kind != "" && errors.As(err, &syntax) && syntax.Msg == "invalid UTF-8" {
+			return "", nil, ErrEncoding
+		}
 		return "", nil, err
 	}
 	items, title := doc.Entries, doc.Title

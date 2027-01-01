@@ -26,6 +26,12 @@ func (s *Server) initial(ctx context.Context, raw string) (string, feeds.Result,
 		err = problem{422, "no_feed"}
 	case errors.Is(err, feeds.ErrEmpty):
 		err = problem{422, "empty_feed"}
+	case errors.Is(err, feeds.ErrEncoding):
+		err = problem{422, "feed_encoding"}
+	case errors.Is(err, feeds.ErrFeedTooLarge):
+		err = problem{422, "feed_too_large"}
+	case errors.Is(err, feeds.ErrInvalidFeed):
+		err = problem{422, "invalid_feed"}
 	case err != nil:
 		err = problem{422, "unreachable_feed"}
 	}

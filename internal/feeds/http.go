@@ -119,17 +119,30 @@ type Result struct {
 	Articles              []Article
 }
 
+var ErrInvalidFeed = errors.New("invalid feed document")
+
+// Keep new subscriptions and imported URLs consistent with Discover.
+// Only the bare feed host is an alias. Leave topic URLs and queries intact.
+func canonicalFeedURL(address string) string {
+	if address == "https://rss.golem.de/" {
+		return "https://rss.golem.de/rss.php?feed=RSS2.0"
+	}
+	return address
+}
+
 func fetchMeasured(ctx context.Context, raw, etag, modified string) (Result, error) {
 	var out Result
 	address, err := Normalize(raw)
 	if err != nil {
 		return out, err
 	}
+	address = canonicalFeedURL(address)
 	req, err := http.NewRequestWithContext(ctx, "GET", address, nil)
 	if err != nil {
 		return out, err
 	}
 	req.Header.Set("User-Agent", UserAgent)
+	req.Header.Set("Accept", "application/rss+xml, application/atom+xml, application/feed+json, application/rdf+xml, application/xml, text/xml, text/html;q=0.8, */*;q=0.5")
 	if etag != "" {
 		req.Header.Set("If-None-Match", etag)
 	}
@@ -156,9 +169,21 @@ func fetchMeasured(ctx context.Context, raw, etag, modified string) (Result, err
 	if err != nil {
 		return out, err
 	}
-	out.Measure.describe(data)
-	out.Title, out.Articles, err = Parse(data, resp.Request.URL.String())
+	out.Title, out.Articles, err = parseFeed(data, resp.Request.URL.String(), resp.Header.Get("Content-Type"), &out.Measure)
 	if err != nil {
+		// Directory discovery reads the original HTML. An unknown page
+		// charset must not prevent discovery of ASCII feed links.
+		if errors.Is(err, ErrEncoding) && strings.HasPrefix(http.DetectContentType(data), "text/html") {
+			return out, &documentError{resp.Request.URL, data}
+		}
+		if errors.Is(err, ErrEncoding) || errors.Is(err, ErrFeedTooLarge) {
+			return out, err
+		}
+		// Keep malformed feeds out of HTML discovery. Never follow links
+		// from article bodies or return publisher-supplied error text.
+		if out.Measure.Kind != "" {
+			return out, ErrInvalidFeed
+		}
 		return out, &documentError{resp.Request.URL, data}
 	}
 	out.ETag, out.Modified = resp.Header.Get("ETag"), resp.Header.Get("Last-Modified")
