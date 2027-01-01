@@ -1,0 +1,84 @@
+{
+  "id": "RSSparrowSiteV01",
+  "name": "RSSparrow | Publish stable website and handbook",
+  "active": false,
+  "nodes": [
+    {
+      "id": "ed7676fd-a6d9-481f-9fce-e8b6630d3aea",
+      "name": "Receive stable site",
+      "position": [
+        0,
+        0
+      ],
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "webhookId": "3d3edcfd-c7dd-42ea-b97b-5b6d4492d197",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "rssparrow-stable-site",
+        "responseMode": "responseNode",
+        "options": {}
+      }
+    },
+    {
+      "id": "8818ceae-11af-4db7-9f03-b335b2bf8681",
+      "name": "Verify and publish both sites",
+      "position": [
+        310,
+        0
+      ],
+      "type": "CUSTOM.rssparrowPublish",
+      "typeVersion": 1,
+      "parameters": {}
+    },
+    {
+      "id": "eb01fac2-4512-4f1d-8cd1-227ef9afc69a",
+      "name": "Return publication receipt",
+      "position": [
+        620,
+        0
+      ],
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json.result }}",
+        "options": {
+          "responseCode": "={{ $json.code }}"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Receive stable site": {
+      "main": [
+        [
+          {
+            "node": "Verify and publish both sites",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify and publish both sites": {
+      "main": [
+        [
+          {
+            "node": "Return publication receipt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "executionTimeout": 65,
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false,
+    "saveExecutionProgress": false
+  }
+}

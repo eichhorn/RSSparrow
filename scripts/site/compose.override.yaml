@@ -1,0 +1,16 @@
+services:
+  n8n:
+    environment:
+      N8N_CUSTOM_EXTENSIONS: /opt/n8n/rssparrow
+    volumes:
+      - type: bind
+        source: ./config/rssparrow
+        target: /opt/n8n/rssparrow
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ../nginx/data/rssparrow-static
+        target: /data/rssparrow
+        bind:
+          create_host_path: false

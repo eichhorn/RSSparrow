@@ -1,0 +1,90 @@
+name: Publish stable website and handbook
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/site.yml'
+      - 'scripts/site/**'
+      - 'scripts/site-bundle*.cjs'
+      - 'scripts/handbook*'
+      - 'scripts/handbook/**'
+      - 'docs/**'
+  workflow_run:
+    workflows: ["Publish approved release"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Existing stable version without v (no release is created)
+        required: true
+        type: string
+  push:
+    branches: [main]
+    paths:
+      - 'docs/**'
+      - 'scripts/handbook.cjs'
+      - 'scripts/handbook/**'
+      - 'scripts/site-bundle.cjs'
+      - '.github/workflows/site.yml'
+permissions:
+  contents: read
+concurrency:
+  group: rssparrow-stable-site-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Test release packaging, rendering and signature checks
+        run: |
+          bash -n scripts/site/prepare.sh
+          npm ci --prefix scripts/handbook --ignore-scripts --no-audit --no-fund
+          node scripts/site-bundle-test.cjs
+          node --test scripts/site/*-test.cjs
+          python3 -B -m unittest discover -s scripts/site -p 'test_*.py' -v
+      - name: Check published downloads and image digests without deploying
+        if: github.event_name == 'pull_request' && github.repository == 'eichhorn/RSSparrow'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/site/prepare.sh preview
+      - name: Verify the direct n8n webhook on an isolated runner
+        if: github.event_name == 'pull_request'
+        run: bash scripts/site/integration.sh
+  website:
+    needs: verify
+    if: >-
+      github.event_name != 'pull_request' &&
+      github.repository == 'eichhorn/RSSparrow' && github.ref == 'refs/heads/main' &&
+      (github.event_name != 'workflow_run' ||
+       (github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.head_repository.full_name == github.repository &&
+        github.event.workflow_run.path == '.github/workflows/release.yml' &&
+        github.event.workflow_run.event == 'workflow_dispatch'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 24
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Select a published stable release
+        id: select
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REQUESTED: ${{ inputs.version }}
+          RELEASE_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: bash scripts/site/prepare.sh select
+      - name: Build and verify the release data and handbook
+        if: steps.select.outputs.publish == 'yes'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/site/prepare.sh build
+      - name: Send one signed request and confirm activation
+        if: steps.select.outputs.publish == 'yes'
+        run: python3 -B scripts/site/deliver.py "$RUNNER_TEMP/site-output"
