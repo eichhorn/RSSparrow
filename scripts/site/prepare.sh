@@ -1,7 +1,8 @@
 #!/bin/bash
 # Existing releases only. This workflow never changes Git refs, releases or image tags.
 set -euo pipefail
-[[ "$GITHUB_REPOSITORY" == eichhorn/RSSparrow && "$GITHUB_REF" == refs/heads/main ]]
+[[ "$GITHUB_REPOSITORY" == eichhorn/RSSparrow ]]
+[[ "$GITHUB_REF" == refs/heads/main || "${1:-}" == preview ]]
 api="repos/$GITHUB_REPOSITORY"
 input="$RUNNER_TEMP/site-input"
 version=$(cat VERSION)
@@ -58,6 +59,14 @@ ready() {
   done
 }
 case "${1:-}" in
+  preview)
+    # A read-only check for proposed site changes. No identity or delivery step.
+    mkdir "$input"
+    gh api "$api/releases/latest" > "$input/release-data.json"
+    [[ "$(jq -er .tag_name "$input/release-data.json")" == "$tag" ]] || exit 0
+    ready || { echo 'Existing release could not be independently verified.' >&2; exit 1; }
+    node scripts/site-bundle.cjs "$input" "$RUNNER_TEMP/site-output"
+    ;;
   select) select_release ;;
   build)
     node scripts/channel.cjs stable
