@@ -12,6 +12,14 @@ The worker selects public HTTPS candidates through preload_targets. Each account
 
 Smart Rules AND literal case-insensitive title matching with existing conditions. Exclusion marks eligible matches read and archives them, stopping subsequent rules. It never removes publisher data. Restore a match from Archive. Disable the rule first if it also runs on updates.
 
+## Feed decoding and discovery
+
+The Golem HTTPS feed root maps to the bundled all-news URL before the subscription check. Other paths and queries keep their meaning. Ordinary links to PHP feed selectors must meet the existing same-host, scheme and URL rules. Discovery still bounds directory traversal and candidate count.
+
+Initial subscription checks and worker refreshes use the same feed decoder. A UTF-8 byte order mark takes priority over an XML declaration, then the HTTP charset supplies a fallback. The decoder normalizes supported legacy encodings to UTF-8 before validation and unmarshalling. The original and converted documents must each fit within 2,000,000 bytes.
+
+A recognized XML feed that fails on a forbidden control character gets one strict retry. The retry replaces illegal ASCII controls in CDATA with spaces and preserves tabs and line endings. XML directives, structural limits and OPML checks remain unchanged. A recognized but invalid feed never supplies HTML discovery links. Public errors identify the failure category without echoing publisher data.
+
 ## Runtime
 
 The Go executable in `cmd/rssparrow` runs in separate roles. The default Compose stack uses PostgreSQL 18 and binds the HTTP service to loopback. The app and feed workers start after the database is healthy and migrations complete.

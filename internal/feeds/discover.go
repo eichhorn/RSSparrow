@@ -22,6 +22,22 @@ func (*documentError) Error() string { return "unsupported feed document" }
 var ErrNoFeed = errors.New("no readable feed")
 var ErrEmpty = errors.New("feed contains no articles")
 
+// Some directories select the feed format through a PHP endpoint's query.
+func feedScript(name string, u *url.URL) bool {
+	if name != "rss.php" && name != "atom.php" && name != "feed.php" {
+		return false
+	}
+	query, err := url.ParseQuery(u.RawQuery)
+	if err != nil || len(query["feed"]) != 1 {
+		return false
+	}
+	switch strings.ToLower(query.Get("feed")) {
+	case "rss", "rss1", "rss1.0", "rss2", "rss2.0", "atom", "atom1", "atom1.0":
+		return true
+	}
+	return false
+}
+
 func candidates(base *url.URL, data []byte) []string {
 	var links []string
 	seen := map[string]bool{}
@@ -66,7 +82,7 @@ func candidates(base *url.URL, data []byte) []string {
 				continue
 			}
 			name := strings.ToLower(path.Base(u.Path))
-			if name == "rss" || name == "feed" || name == "feeds" || name == "atom" || strings.HasSuffix(name, ".rss") || strings.HasSuffix(name, ".atom") ||
+			if feedScript(name, u) || name == "rss" || name == "feed" || name == "feeds" || name == "atom" || strings.HasSuffix(name, ".rss") || strings.HasSuffix(name, ".atom") ||
 				(strings.HasSuffix(name, ".xml") && (strings.Contains(name, "rss") || strings.Contains(name, "atom") || strings.Contains(name, "feed") || strings.Contains(name, "news") && strings.Contains(name, "sitemap"))) {
 				add(href)
 			}
@@ -107,6 +123,7 @@ func discoverWith(ctx context.Context, raw string, fetch func(context.Context, s
 	if err != nil {
 		return "", Result{}, ErrNoFeed
 	}
+	address = canonicalFeedURL(address)
 	out, err := fetch(ctx, address, "", "")
 	var doc *documentError
 	if !errors.As(err, &doc) {
@@ -116,7 +133,7 @@ func discoverWith(ctx context.Context, raw string, fetch func(context.Context, s
 		return address, out, err
 	}
 	if len(doc.data) > Limit {
-		return "", Result{}, ErrNoFeed
+		return "", Result{}, ErrFeedTooLarge
 	}
 	links := candidates(doc.base, doc.data)
 	seen := map[string]bool{address: true, doc.base.String(): true}

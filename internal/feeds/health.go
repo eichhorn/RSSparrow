@@ -1,14 +1,10 @@
 package feeds
 
 import (
-	"bytes"
 	"context"
-	"encoding/xml"
 	"errors"
 	"net"
 	"net/http"
-	"regexp"
-	"strings"
 	"time"
 )
 
@@ -20,30 +16,6 @@ type Measurement struct {
 	Encoding string `json:"encoding"`
 	Redirect string `json:"redirect"`
 	Issue    string `json:"issue"`
-}
-
-var encodingDecl = regexp.MustCompile(`(?i)^\s*<\?xml[^?]*encoding\s*=\s*["']([a-z0-9._-]{1,32})["']`)
-
-func (m *Measurement) describe(data []byte) {
-	m.Encoding = "UTF-8"
-	if bytes.HasPrefix(bytes.TrimSpace(data), []byte("{")) {
-		m.Kind = "JSON Feed"
-		return
-	}
-	if match := encodingDecl.FindSubmatch(bytes.TrimPrefix(data[:min(len(data), 512)], []byte{0xef, 0xbb, 0xbf})); match != nil {
-		m.Encoding = strings.ToUpper(string(match[1]))
-	}
-	d := xml.NewDecoder(bytes.NewReader(data))
-	for {
-		token, e := d.Token()
-		if e != nil {
-			return
-		}
-		if start, ok := token.(xml.StartElement); ok {
-			m.Kind = map[string]string{"rss": "RSS", "RDF": "RDF", "feed": "Atom", "urlset": "News sitemap"}[start.Name.Local]
-			return
-		}
-	}
 }
 
 func Fetch(ctx context.Context, raw, etag, modified string) (Result, error) {
@@ -61,9 +33,9 @@ func Fetch(ctx context.Context, raw, etag, modified string) (Result, error) {
 			out.Measure.Issue = "timeout"
 		case errors.As(err, &dns):
 			out.Measure.Issue = "dns"
-		case errors.As(err, &doc) && len(doc.data) > Limit:
+		case errors.Is(err, ErrFeedTooLarge) || errors.As(err, &doc) && len(doc.data) > Limit:
 			out.Measure.Issue = "size"
-		case errors.As(err, &doc):
+		case errors.Is(err, ErrEncoding) || errors.Is(err, ErrInvalidFeed) || errors.As(err, &doc):
 			out.Measure.Issue = "parse"
 		case out.Measure.Status != 0 && out.Measure.Status != http.StatusOK:
 			out.Measure.Issue = "http"

@@ -4,6 +4,16 @@ Object.assign(english,{'Weitere laden':'Load more','Original öffnen':'Open orig
 Object.assign(english,{'Bitte zehn Sekunden zwischen Diagnosen warten.':'Wait ten seconds between diagnostics.','Bitte 30 Sekunden nach dem letzten Abruf warten.':'Wait 30 seconds after the last check.'})
 const feedErrors={health_cooldown:'Bitte zehn Sekunden zwischen Diagnosen warten.',refresh_cooldown:'Bitte 30 Sekunden nach dem letzten Abruf warten.',no_feed:'Keine lesbare Nachrichtenquelle gefunden. Bitte prüfe die Feed-URL.',empty_feed:'Dieser Feed enthält noch keine Artikel.',unreachable_feed:'Feed nicht erreichbar. Bitte prüfe die Adresse.',duplicate_feed:'Diese Feed-URL ist schon abonniert.',feed_busy:'Bitte versuche es gleich noch einmal.'}
 Object.assign(english,{'Feed wird geprüft …':'Checking feed …','Keine lesbare Nachrichtenquelle gefunden. Bitte prüfe die Feed-URL.':'No readable news source found. Check the feed URL.','Dieser Feed enthält noch keine Artikel.':'This feed has no articles yet.','Feed nicht erreichbar. Bitte prüfe die Adresse.':'Cannot reach feed. Check the address.','Bitte versuche es gleich noch einmal.':'Please try again shortly.','Website oder Feed-URL':'Website or feed URL'})
+Object.assign(feedErrors,{
+ feed_encoding:'Die Zeichenkodierung des Feeds ist ungültig oder wird nicht unterstützt.',
+ feed_too_large:'Der Feed überschreitet das Limit von 2 MB. Versuche einen kleineren Themenfeed.',
+ invalid_feed:'Der Feed enthält ungültige Daten. Versuche einen anderen Feed des Anbieters.'
+})
+Object.assign(english,{
+ [feedErrors.feed_encoding]:'The feed has an invalid or unsupported character encoding.',
+ [feedErrors.feed_too_large]:'The feed exceeds the 2 MB limit. Try a smaller topic feed.',
+ [feedErrors.invalid_feed]:'The feed contains invalid data. Try another feed from this publisher.'
+})
 function report(err){
  const out=$('dialog[open] .problem,dialog[open] .feedback')
  if(out)out.textContent=err.message

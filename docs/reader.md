@@ -2,6 +2,12 @@
 
 Start with **Add feed**. Paste a site address to discover its feeds, browse Discover by interest or use Release Watch for GitHub releases. Check the source, choose a name and folder, then subscribe. For an existing library, import an OPML file in Settings instead.
 
+## Adding a feed
+
+For Golem, enter `https://rss.golem.de/` or choose **Discover → Technology → Golem.de**. Both select the all-news feed. Paste a topic URL to follow only that topic. For MIT Technology Review, enter `https://www.technologyreview.com/feed/`.
+
+If the reader reports an unsupported encoding or invalid data, try an alternate RSS or Atom feed from the publisher. For a feed over 2 MB, try a narrower topic. Feed Health shows the source encoding for supported feeds.
+
 ## Daily reading
 
 - **All articles** collects your subscriptions. **Unread** narrows the queue. Opening a story displays it in the reader.

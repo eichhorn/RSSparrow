@@ -1,5 +1,9 @@
 # Roadmap
 
+## v0.3.2 · Feed compatibility
+
+Subscription checks and refreshes share encoding conversion and targeted CDATA recovery. The reader recognizes more directory links and reports feed errors more precisely.
+
 ## v0.3.1 · Installation and upgrades
 
 New installations generate a Base64 application key. Existing binary keys remain valid.

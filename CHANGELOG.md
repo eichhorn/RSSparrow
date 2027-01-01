@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.3.2 · Feed compatibility
+
+- Resolve the Golem feed host to its all-news RSS 2.0 URL. Keep explicit topic links intact. Discover RSS and Atom format links in PHP-based directories.
+- Read XML feeds with declared legacy encodings, including ISO-8859-1 and Windows-1252. Keep the original encoding in Feed Health.
+- Recover from illegal control characters inside feed CDATA, including the backspaces observed in MIT Technology Review articles. Keep XML validation strict for structure and OPML imports.
+- Distinguish encoding, size and invalid feed errors when adding a subscription.
+
 ## v0.3.1
 
 - Generate padded Base64 application keys on fresh installs and keep existing binary keys readable.
