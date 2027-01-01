@@ -1,4 +1,4 @@
-# Verification · v0.3.0
+# Verification · v0.3.1
 
 Run `sh scripts/check.sh` for Go tests, vet, formatting, JavaScript checks, mailbox fixtures, license and version consistency. Use `RSSPARROW_DISPOSABLE=yes sh scripts/ci.sh` only on a disposable Docker host with Compose, Chrome, Node, Python and port 8080 available. This creates temporary databases, exercises setup, PostgreSQL, sync, backup and browser behavior, then removes the test volumes. Development revisions also test the disposable demo.
 

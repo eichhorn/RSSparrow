@@ -1,6 +1,6 @@
 const { chromium } = require('playwright-core')
 const { execFileSync } = require('node:child_process')
-const { randomBytes } = require('node:crypto')
+const { randomBytes, randomInt } = require('node:crypto')
 const assert = require('node:assert/strict')
 async function run(){
  const password=process.env.RSSPARROW_UI_TEST_PASSWORD||randomBytes(24).toString('hex')
@@ -188,7 +188,12 @@ async function run(){
   signupPage.setDefaultTimeout(7500)
   await signupPage.goto('http://localhost:8080/')
   await signupPage.click('#signup25')
-  const signupPassword=randomBytes(24).toString('base64url')
+  // Sample without replacement so the strength meter never sees a repeated block.
+  const pool=Array.from('abcdeghijkmnopqrsuvwxyz2345789')
+  const signupPassword=Array.from({length:24},(_,i)=>{
+   const [c]=pool.splice(randomInt(pool.length),1)
+   return (i%2 ? c : c.toUpperCase())+(i===3 || i===9 || i===15 || i===21 ? '!' : '')
+  }).join('')
   await signupPage.setViewportSize({width:360,height:720})
   await signupPage.fill('#name25','New Reader')
   const email=signupPage.locator('#registration-form input[type=email]')

@@ -2,9 +2,9 @@
 
 ## Application encryption key
 
-Current source builds use `RSSPARROW_APP_ENCRYPTION_KEY_FILE`. The v0.3.0 image requires `RSSPARROW_MAIL_KEY_FILE`. Both variables can point to the same file during a rolling upgrade. The new name takes precedence. An unreadable or malformed explicitly selected key fails instead of falling back.
+Starting with v0.3.1, use `RSSPARROW_APP_ENCRYPTION_KEY_FILE`. The v0.3.0 image requires `RSSPARROW_MAIL_KEY_FILE`. Both variables can point to the same file during a rolling upgrade. The new name takes precedence. An unreadable or malformed explicitly selected key fails instead of falling back.
 
-The key protects stored credentials including SMTP settings, Instapaper tokens, AI keys and TOTP secrets. Preserve all 32 raw bytes. A database dump alone cannot recover these values. See [key migration](file-layout.md#key-migration).
+The key protects stored credentials including SMTP settings, Instapaper tokens, AI keys and TOTP secrets. Preserve the complete key file in its original format. A database dump alone cannot recover these values. See [key migration](file-layout.md#key-migration).
 
 Use a .env next to Compose for non-secret substitutions. A variable reaches a container only when its service passes it through. Check the exact file for your channel. Run `docker compose config -q` and recreate affected services after changes. Keep rendered configuration private.
 

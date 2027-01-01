@@ -18,7 +18,7 @@ Use v0.3.1 or later for [Base64 application keys](../../docs/file-layout.md#appl
 
 ## Migration and rollback
 
-Stop writes and take a PostgreSQL dump. Back up the database, environment, configuration and secrets together in encrypted storage. Verify a restore in an isolated project. Preserve the exact 32 binary bytes of the former mail_key as app_encryption_key. Never generate a replacement on upgrade. The compatibility variable in this example allows the pinned v0.3.0 binary to read the same file.
+Stop writes and take a PostgreSQL dump. Back up the database, environment, configuration and secrets together in encrypted storage. Verify a restore in an isolated project. Preserve the exact 32 binary bytes of the former mail_key as app_encryption_key. Never generate a replacement on upgrade. For a rollback to v0.3.0, use the original binary key with the legacy variable.
 
 Run the following only after the previous database container has stopped. Never attach two database servers to one data volume.
 

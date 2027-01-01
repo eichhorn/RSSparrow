@@ -1,8 +1,8 @@
 # Release Compose file
 
-For a provisioned OIDC installation with two domains and host-managed secrets, see the [production Compose file](../deploy/production/compose.yaml) and [migration guide](../deploy/production/README.md). New installations using v0.3.1 generate Base64 keys. See the [current template](../deploy/quickstart/compose.yaml). The immutable v0.3.0 example below retains its original key name.
+For a provisioned OIDC installation with two domains and host-managed secrets, see the [production Compose file](../deploy/production/compose.yaml) and [migration guide](../deploy/production/README.md). New installations using v0.3.1 generate Base64 keys. See the [current template](../deploy/quickstart/compose.yaml).
 
-This is the complete [v0.3.0 compose.yaml](https://github.com/eichhorn/RSSparrow/releases/download/v0.3.0/compose.yaml). Its digest pins the application image. For installation, [download and verify the release](install.md#start-on-a-linux-server). Keep deployment-specific edits in [a separate override](traefik.md).
+This is the complete [v0.3.1 compose.yaml](https://github.com/eichhorn/RSSparrow/releases/download/v0.3.1/compose.yaml). Its digest pins the application image. For installation, [download and verify the release](install.md#start-on-a-linux-server). Keep deployment-specific edits in [a separate override](traefik.md).
 
 ## How to read the file
 
@@ -27,7 +27,7 @@ Keep double dollar signs intact. They protect shell variables and SQL delimiters
 name: rssparrow-quickstart
 
 x-app: &app
-  image: ghcr.io/eichhorn/rssparrow:0.3.0@sha256:435252ae15b624624b40866a96a43b9b459d14669cc49b61b649854f354b6e11
+  image: ghcr.io/eichhorn/rssparrow:0.3.1@sha256:50f91b92e88fe742fc6db80063f8716dfa21d1f3686dec979c218c98aa87f9e1
   read_only: true
   restart: unless-stopped
   cap_drop: [ALL]
@@ -67,9 +67,9 @@ services:
           generate() {
             test ! -f "$$1" || { test -s "$$1"; return; }
             tmp=$$(mktemp "$$1.XXXXXX")
-            if [ "$$2" = binary ]; then
-              head -c 32 /dev/urandom > "$$tmp"
-              test "$$(wc -c < "$$tmp")" -eq 32
+            if [ "$$2" = base64 ]; then
+              head -c 32 /dev/urandom | base64 | tr -d '\n' > "$$tmp"
+              test "$$(wc -c < "$$tmp")" -eq 44
             else
               head -c 32 /dev/urandom | od -An -tx1 | tr -d '[:space:]' > "$$tmp"
               test "$$(wc -c < "$$tmp")" -eq 64
@@ -79,7 +79,23 @@ services:
           }
           generate /run/secrets/app_password hex
           generate /run/dbinit/db_password hex
-          generate /run/initial/mail_key binary
+          if [ -e /run/initial/mail_key ]; then
+            test "$$(wc -c < /run/initial/mail_key)" -eq 32
+            test -e /run/initial/app_encryption_key || ln /run/initial/mail_key /run/initial/app_encryption_key
+            cmp -s /run/initial/mail_key /run/initial/app_encryption_key
+          fi
+          generate /run/initial/app_encryption_key base64
+          key=/run/initial/app_encryption_key
+          if [ "$$(wc -c < "$$key")" -ne 32 ]; then
+            # Accept one canonical, padded Base64 line with optional LF or CRLF.
+            LC_ALL=C awk -v bytes="$$(wc -c < "$$key")" '
+              NR != 1 { exit 1 }
+              bytes == 46 { sub(/\r$$/, "") }
+              length != 44 || /[^A-Za-z0-9+\/=]/ || index($$0,"=") != 44 { exit 1 }
+              substr($$0,43,1) !~ /[AEIMQUYcgkosw048]/ { exit 1 }
+              END { if (NR != 1) exit 1 }
+            ' "$$key" || { echo "Invalid application encryption key" >&2; exit 1; }
+          fi
           generate /run/initial/setup_code hex
     volumes:
       - app-auth:/run/secrets
@@ -119,7 +135,8 @@ services:
     environment:
       <<: *runtime
       RSSPARROW_AI_LOCAL_URL: "${RSSPARROW_AI_LOCAL_URL:-}"
-      RSSPARROW_MAIL_KEY_FILE: /run/initial/mail_key
+      RSSPARROW_APP_ENCRYPTION_KEY_FILE: /run/initial/app_encryption_key
+      RSSPARROW_MAIL_KEY_FILE: /run/initial/app_encryption_key # v0.3.0 compatibility
       RSSPARROW_FIRST_RUN: "true"
       RSSPARROW_ADMIN_USER: "${RSSPARROW_ADMIN_USER:-}"
       RSSPARROW_ADMIN_PASSWORD: "${RSSPARROW_ADMIN_PASSWORD:-}"

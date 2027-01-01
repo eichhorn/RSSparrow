@@ -2,6 +2,12 @@
 
 RSSparrow checks the database each time the API starts. On a fresh installation, open the primary reader address in a browser to create the first administrator. Recreating the API container preserves the accounts and setup state in PostgreSQL.
 
+## Keep the two secrets separate
+
+The setup code authorizes creation of the first administrator. Enter it only in the setup form on your own instance. After the first administrator exists, setup closes. Public registration is a separate setting and starts disabled.
+
+The application encryption key protects stored credentials. Never enter it in the setup form. New v0.3.1 installations generate a single line of 44 Base64 characters. Back up this key and the database together. See [key formats and upgrades](file-layout.md#application-encryption-key).
+
 ## Choose one installation
 
 Run the commands from the project root. Each stack has its own Compose project and storage. All three default to [http://127.0.0.1:8080](http://127.0.0.1:8080/). Keep the database and its matching credentials together. Never remove the data volume to trigger setup.
