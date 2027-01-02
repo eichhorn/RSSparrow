@@ -185,7 +185,7 @@ function offlinePage(){
     clearOffline34()
     const reg=await navigator.serviceWorker.getRegistration('/')
     if(reg?.active?.scriptURL===location.origin+'/sw.js'&&!(await reg.pushManager?.getSubscription()))await reg.unregister()
-    if(!await navigator.serviceWorker.getRegistration('/'))await caches.delete('rssparrow-shell-62')
+    if(!await navigator.serviceWorker.getRegistration('/'))await caches.delete('rssparrow-shell-63')
    }else{
     localStorage.setItem(deviceKey310(me),'on')
     await enableDevice310(me)

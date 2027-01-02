@@ -172,7 +172,10 @@ function groupEditor(id){
  const change=name=>{
   const sign=$('#signs')?.dataset.value??state.folderIcons?.[id]
   const target=changeGroup(id,name)
-  done(filter===id?target:filter,'groups',()=>commitSign(id,name,sign))
+  done(filter===id?target:filter,'groups',()=>{
+   renameFeedOrder(id,name)
+   commitSign(id,name,sign)
+  })
  }
  panel(g?'Ordner bearbeiten':'Neuer Ordner','<form id="editGroup"><section id="signs"></section><label>'+t('Name')+'<input id="groupName" required value="'+esc(g?.name||'')+'"></label><div class="actions">'+(g?button('Löschen','delete','danger'):'')+button('Abbrechen','cancel')+'<button class="selected">'+t('Speichern')+'</button></div></form>',{cancel:back,delete:()=>confirmChange('Ordner löschen?',t('Die Abos bleiben erhalten.'),back,()=>change(null))})
  pickSign(g)

@@ -78,9 +78,17 @@ function commandPage(){
  paint();q.focus()
 }
 function readingPage(result=''){
- const check=(id,de,en,invert=false)=>'<label class="settingRow">'+tr816(de,en)+'<input type="checkbox" data-opt="'+id+'" '+(!!state[id]!==invert?'checked':'')+'></label>'
+ const check=(id,de,en,invert=false)=>'<label class="settingRow">'+tr816(de,en)+'<input type="checkbox" data-opt="'+id+'" '+(invert?'data-invert ':'')+(!!state[id]!==invert?'checked':'')+'></label>'
+ const sidebar='<h3>'+tr816('Ansichten in der Seitenleiste','Sidebar views')+'</h3>'+
+  note(tr816('Ausblenden behält gespeicherte Artikel, Verlauf und Benachrichtigungseinstellungen.','Hiding a view keeps your saved articles, history and notification settings.'))+
+  check('hideStarred','Favoriten','Starred',true)+
+  check('hideReadLater','Später lesen','Read later',true)+
+  check('hideArchive','Archiv','Archive',true)+
+  check('hideNotifications','Hinweise','Notifications',true)+
+  check('updates','Aktualisiert','Updated')+
+  check('recent','Zuletzt gelesen','Recently read')
  const connection='<section id="instapaper" aria-label="Instapaper" tabindex="-1"><p role="status">'+tr816('Instapaper wird geladen …','Loading Instapaper …')+'</p></section>'
- settingsFrame('reading',connection+check('noClusters','Smart Clustering','Smart Clustering',true)+note(tr816('Berichte verschiedener Feeds zum selben Ereignis innerhalb von 36 Stunden bündeln. Über die Quellen lassen sich alle Artikel öffnen.','Group reports from different feeds about one event within 36 hours. Open Sources to see all articles.'))+copyPreferences()+check('aiGroups','KI-Gruppierung','AI grouping')+note(tr816('Ergänzt Smart Clustering und ähnliche Dubletten mit dem vorhandenen semantischen Index. Bis zu 256 aktuelle Artikel. Keine zusätzlichen KI-Anfragen.','Enhances Smart Clustering and near matches using up to 256 recent indexed articles. No extra AI requests.'))+'<button id="manage42">'+tr816('Semantischen Index verwalten','Manage semantic index')+'</button>'+'<label class="settingRow">'+tr816('Artikel sortieren','Article order')+'<select id="sortUnread"><option>'+tr816('Neueste zuerst','Newest first')+'</option><option>'+tr816('Älteste zuerst','Oldest first')+'</option></select></label><h3>'+tr816('Ansichten in der Seitenleiste','Sidebar views')+'</h3>'+check('updates','Aktualisiert','Updated')+note(tr816('Zeigt eine Liste nachträglich geänderter Artikel.','Show a list of articles revised after publication.'))+check('recent','Zuletzt gelesen','Recently read')+note(tr816('Hier findest du zuletzt gelesene Artikel wieder. Ausblenden behält den Verlauf.','Revisit articles you recently read. Hiding this view keeps your reading history.'))+'<h3>'+tr816('Funktionen','Features')+'</h3>'+check('linkCards','Linkvorschau','Link previews')+note(tr816('Verweilen oder Tastaturfokus ruft die Zielseite und ggf. ein Bild über den Server ab. Auch Links mit persönlichen Kennungen können so aufgerufen werden.','Hovering or focusing a link fetches its page and optional image via the server. This may also visit personalized links.'))+check('noProgress','Lesefortschritt','Reading progress',true)+check('noTop','Nach oben springen','Back to top',true)+check('hideTools','Werkzeugleiste beim Scrollen ausblenden','Hide toolbar while scrolling')+check('noSelection','Aktionen bei Textauswahl','Selection actions',true)+check('skipConfirm','Vor „Alle als gelesen“ fragen','Ask before marking all as read',true)+check('countTitle','Ungelesene im Titel','Unread count in title')+check('noSticky','Volltext pro Feed merken','Sticky full content',true)+check('starFeed','Favoriten als Atom-Feed','Starred article feed')+'<p id="starLink"><a href="/api/v1/starred.atom" target="_blank" rel="noopener">'+tr816('Privater Atom-Feed · Anmeldung erforderlich','Private Atom feed · Sign-in required')+'</a></p>')
+ settingsFrame('reading',connection+check('noClusters','Smart Clustering','Smart Clustering',true)+note(tr816('Berichte verschiedener Feeds zum selben Ereignis innerhalb von 36 Stunden bündeln. Über die Quellen lassen sich alle Artikel öffnen.','Group reports from different feeds about one event within 36 hours. Open Sources to see all articles.'))+copyPreferences()+check('aiGroups','KI-Gruppierung','AI grouping')+note(tr816('Ergänzt Smart Clustering und ähnliche Dubletten mit dem vorhandenen semantischen Index. Bis zu 256 aktuelle Artikel. Keine zusätzlichen KI-Anfragen.','Enhances Smart Clustering and near matches using up to 256 recent indexed articles. No extra AI requests.'))+'<button id="manage42">'+tr816('Semantischen Index verwalten','Manage semantic index')+'</button>'+'<label class="settingRow">'+tr816('Artikel sortieren','Article order')+'<select id="sortUnread"><option>'+tr816('Neueste zuerst','Newest first')+'</option><option>'+tr816('Älteste zuerst','Oldest first')+'</option></select></label>'+sidebar+'<h3>'+tr816('Funktionen','Features')+'</h3>'+check('linkCards','Linkvorschau','Link previews')+note(tr816('Verweilen oder Tastaturfokus ruft die Zielseite und ggf. ein Bild über den Server ab. Auch Links mit persönlichen Kennungen können so aufgerufen werden.','Hovering or focusing a link fetches its page and optional image via the server. This may also visit personalized links.'))+check('noProgress','Lesefortschritt','Reading progress',true)+check('noTop','Nach oben springen','Back to top',true)+check('hideTools','Werkzeugleiste beim Scrollen ausblenden','Hide toolbar while scrolling')+check('noSelection','Aktionen bei Textauswahl','Selection actions',true)+check('skipConfirm','Vor „Alle als gelesen“ fragen','Ask before marking all as read',true)+check('countTitle','Ungelesene im Titel','Unread count in title')+check('noSticky','Volltext pro Feed merken','Sticky full content',true)+check('starFeed','Favoriten als Atom-Feed','Starred article feed')+'<p id="starLink"><a href="/api/v1/starred.atom" target="_blank" rel="noopener">'+tr816('Privater Atom-Feed · Anmeldung erforderlich','Private Atom feed · Sign-in required')+'</a></p>')
  loadInstapaper($('#instapaper'),result)
  $('#manage42').onclick=()=>semanticSettings40()
  bindCopies()
@@ -88,11 +96,22 @@ function readingPage(result=''){
  sort.onchange=()=>{state.oldest=!!sort.selectedIndex;save();if(chronological71(filter))select(filter)}
  $('#starLink').hidden=!state.starFeed
  dialog.querySelectorAll('[data-opt]').forEach(el=>el.onchange=async()=>{
-  const id=el.dataset.opt;state[id]=['skipConfirm','noSticky','noClusters','noProgress','noTop','noSelection'].includes(id)?!el.checked:el.checked
-  clearTimeout(saveTimer);await chain;await request('me','PATCH',state);if(!$('#starLink'))return
-  $('#starLink').hidden=!state.starFeed
+  const id=el.dataset.opt,owner=me,previous=state[id]
+  const value=el.hasAttribute('data-invert')?!el.checked:el.checked
+  state[id]=value
+  try{await save(true)}catch{
+   if(owner===me&&state[id]===value){
+    state[id]=previous
+    el.checked=el.hasAttribute('data-invert')?!previous:!!previous
+   }
+   return
+  }
+  if(owner!==me||state[id]!==value)return
+  if($('#starLink'))$('#starLink').hidden=!state.starFeed
   if(id==='noClusters'||id==='aiGroups')return select(filter)
-  if(filter==='recent'&&!state.recent||filter==='updated'&&!state.updates)select('Alle Artikel');else draw(id==='noSticky')
+  const view={hideStarred:'Favoriten',hideReadLater:'snoozed',hideArchive:'archive',recent:'recent',updates:'updated'}
+  if(view[id]===filter&&!el.checked)return select('Alle Artikel')
+  draw(id==='noSticky')
  })
 }
 async function logout816(){clearTimeout(saveTimer);await chain;try{await request('me','PATCH',state)}finally{await request('logout','POST');if(dialog.open)dialog.close();signOut()}}

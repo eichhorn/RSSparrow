@@ -1,8 +1,16 @@
-# Verification · v0.3.2.2
+# Verification · v0.3.2.3
 
 Run `sh scripts/check.sh` for Go tests, vet, formatting, JavaScript checks, mailbox fixtures, license and version consistency. Use `RSSPARROW_DISPOSABLE=yes sh scripts/ci.sh` only on a disposable Docker host with Compose, Chrome, Node, Python and port 8080 available. This creates temporary databases, exercises setup, PostgreSQL, sync, backup and browser behavior, then removes the test volumes. Development revisions also test the disposable demo.
 
 See [Actions](https://github.com/eichhorn/RSSparrow/actions) for results by commit. Before announcing a release, verify anonymous image pulls, both platform manifests, the Compose checksum and the release source. Test integrations with dedicated accounts before relying on them.
+
+## Checks for v0.3.2.3
+
+- Run `node scripts/feed-drag-test.cjs` and `go test ./internal/web -run TestFeedOrderPreferences`. Verify position changes, folder moves, alphabetical reset and ID remapping on import.
+- In the disposable browser suite, hide each sidebar item, reload, refresh the notification count and restore each item. Check that hiding the current view returns to All articles.
+- Check the first sign-in and registration with a German browser locale. Select German in Regional and confirm it persists after reload. Check the initial language for a provisioned OpenID Connect account.
+- Open a preloaded, filtered article. Confirm the status rows no longer interrupt the story. Open Full-text details from the article menu, compare cleanup modes and refresh the cached copy. Check that a late response keeps keyboard focus in the menu.
+- Check that the n8n success marker preserves the file receipt. After publication compare the website, handbook and signed release assets.
 
 ## Checks for v0.3.2.2
 

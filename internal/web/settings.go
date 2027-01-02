@@ -11,6 +11,8 @@ import (
 )
 
 type preferences struct {
+	FeedOrder map[string][]int64 `json:"feedOrder,omitempty"`
+
 	LegacyInstapaper bool `json:"instapaper,omitempty"` // Accept older clients without granting consent.
 	LinkCards        bool `json:"linkCards"`
 	NoQuick          bool `json:"noQuick"`
@@ -20,6 +22,11 @@ type preferences struct {
 	NoSelection      bool `json:"noSelection"`
 	NoMotion         bool `json:"noMotion"`
 	NoSparrow        bool `json:"noSparrow"`
+
+	HideStarred       bool `json:"hideStarred,omitempty"`
+	HideReadLater     bool `json:"hideReadLater,omitempty"`
+	HideArchive       bool `json:"hideArchive,omitempty"`
+	HideNotifications bool `json:"hideNotifications,omitempty"`
 
 	HiddenSites   []string          `json:"hiddenSites"`
 	Interests     string            `json:"interests"`
@@ -141,6 +148,22 @@ func (p *preferences) valid() bool {
 	for k, v := range p.FolderIcons {
 		if len(k) > 2048 || len(v) > 64 {
 			return false
+		}
+	}
+	// Each folder (including Unfiled) may independently rank a subscription.
+	if len(p.FeedOrder) > 5001 {
+		return false
+	}
+	for folder, order := range p.FeedOrder {
+		if folder == "" || len(folder) > 2048 || len(order) == 0 || len(order) > 5000 {
+			return false
+		}
+		seen := make(map[int64]bool, len(order))
+		for _, id := range order {
+			if id <= 0 || seen[id] {
+				return false
+			}
+			seen[id] = true
 		}
 	}
 	if p.Font == "" {

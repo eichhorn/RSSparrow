@@ -6,7 +6,7 @@ const vm=require('node:vm')
 
 // Test the same helpers used by drag/drop and the accessible context menu.
 async function test(){
- const calls=[],messages=[],refreshes=[],nav={addEventListener(){},setAttribute(){},removeAttribute(){}}
+ const calls=[],messages=[],refreshes=[],saves=[],nav={addEventListener(){},setAttribute(){},removeAttribute(){},focus(){}}
  const owner={},groups=[{id:'gA',name:'A'},{id:'gB',name:'B'},{id:'gNew',name:'New'}]
  const item={id:'f17',key:17,name:'Daily',groups:['gA','gB']}
  const book={revision:3,groups,items:[item,{id:'f8',key:8,groups:[],is_virtual:true}]}
@@ -14,7 +14,7 @@ async function test(){
  const scope=vm.createContext({
   me:owner,book,baseline:structuredClone(book),filter:'f17',state:{closed:['gNew']},dialog:{open:false},
   document:{querySelector:()=>nav},$:()=>nav,groupID:g=>'g'+g,notify:m=>messages.push(m),
-  t:x=>x,tr816:(de,en)=>en,select:async id=>refreshes.push(id),draw(){},save(){},
+  t:x=>x,tr816:(de,en)=>en,select:async id=>refreshes.push(id),draw(){},async save(immediate){saves.push(immediate)},
   request:async(...args)=>{calls.push(JSON.parse(JSON.stringify(args)));if(result instanceof Error)throw result;return result}
  })
  for(const file of ['catalog','feed-drag']){
@@ -56,6 +56,61 @@ async function test(){
  await scope.moveSidebarFeed(source('f17',loose),'gA')
  assert.deepEqual(calls.at(-1)[2],{revision:5,from:'',to:'A'})
  assert.deepEqual(refreshes,['gA'],'switch from disappearing unfiled to destination')
- console.log('Sidebar feed moves, revision checks and membership updates passed')
+
+ // Reordering a single appearance never changes catalog or article indices.
+ book.items.push({id:'f3',key:3,name:'Zebra',groups:['gA','gB']},{id:'f2',key:2,name:'Apple',groups:['gA','gB']},
+  {id:'f21',key:21,name:'Blue',groups:[]},{id:'f22',key:22,name:'Amber',groups:[]})
+ scope.baseline=structuredClone(book)
+ const original=structuredClone(book)
+ const order=folder=>Array.from(scope.orderedFeedKeys(folder))
+ const move=(id,folder,key,after=false)=>scope.moveSidebarFeed(source(id,folder),folder,{key,after})
+ const priorCalls=calls.length
+ assert.deepEqual(order('gA'),[2,17,3])
+ await move('f3','gA',2)
+ assert.equal(saves.at(-1),true)
+ assert.deepEqual(order('gA'),[3,2,17])
+ assert.deepEqual(order('gB'),[2,3])
+ await move('f3','gA',2,true)
+ assert.deepEqual(order('gA'),[2,3,17])
+ await move('f21',loose,22)
+ assert.deepEqual(order(loose),[21,22])
+ const saved=saves.length
+ await move('f21',loose,21)
+ await move('f21',loose,17)
+ await scope.moveSidebarFeed(a,'gA',{key:2})
+ assert.equal(saves.length,saved,'ignore invalid, self and stale drops')
+ assert.equal(calls.length,priorCalls)
+ assert.deepEqual(structuredClone(book),original)
+ assert.deepEqual(scope.baseline,original)
+
+ const choose=name=>{
+  const menu={}
+  scope.feedOrderMenu({dataset:{filter:'f3'},closest:()=>({dataset:{dropFolder:'gA'}})},'f3',(_,en,fn)=>menu[en]=fn)
+  menu[name]()
+ }
+ choose('Move up')
+ assert.deepEqual(order('gA'),[3,2,17])
+ choose('Move down')
+ assert.deepEqual(order('gA'),[2,3,17])
+ choose('Sort feeds alphabetically')
+ assert.equal(scope.state.feedOrder.gA,undefined)
+ assert.deepEqual(order('gA'),[2,17,3])
+ const saver=scope.save
+ scope.save=()=>Promise.reject(Error('failed'))
+ await move('f3','gA',2)
+ assert.deepEqual(order('gA'),[2,17,3],'failed preference writes must restore the prior order')
+ scope.save=saver
+ result={ok:true,revision:7,groups:['A']}
+ await scope.moveSidebarFeed(source('f21',loose),'gA',{key:2})
+ assert.deepEqual(order('gA'),[21,2,17,3])
+ assert.deepEqual(order(loose),[22])
+ book.items.push({id:'f25',key:25,name:'Aardvark',groups:['gA']})
+ assert.deepEqual(order('gA'),[21,2,17,3,25],'new feeds follow a manual order')
+ scope.renameFeedOrder('gA','C')
+ assert.equal(scope.state.feedOrder.gA,undefined)
+ assert.deepEqual(Array.from(scope.state.feedOrder.gC),[21,2,17,3])
+ scope.renameFeedOrder('gC',null)
+ assert.equal(scope.state.feedOrder.gC,undefined)
+ console.log('Sidebar order, keyboard reset, membership, revision, rollback and rename checks passed')
 }
 test().catch(err=>{console.error(err);process.exitCode=1})

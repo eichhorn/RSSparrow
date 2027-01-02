@@ -6,7 +6,7 @@ const assert=require('node:assert/strict')
 const path=require('node:path')
 const root=path.join(__dirname,'../internal/web/static')
 async function run(){
- const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined})
+ const browser=await chromium.launch(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{channel:'chrome'})
  try{
   const page=await browser.newPage({viewport:{width:1440,height:1000},serviceWorkers:'block'})
   page.setDefaultTimeout(4500)
@@ -42,7 +42,14 @@ async function run(){
    return route.fulfill({json:responses[endpoint]||{}})
   })
   const folder=id=>page.locator('nav .folder [data-filter="'+id+'"]')
-  const feed=id=>page.locator('nav .children[data-drop-folder="'+id+'"] [data-filter=f13]')
+  const children=id=>page.locator('nav .children[data-drop-folder="'+id+'"]')
+  const feed=(id,key=13)=>children(id).locator('[data-filter=f'+key+']')
+  const order=id=>children(id).locator('button').evaluateAll(rows=>rows.map(row=>Number(row.dataset.filter.slice(1))))
+  const saveAfter=async action=>{
+   const saved=page.waitForResponse(r=>r.url().endsWith('/api/v1/me')&&r.request().method()==='PATCH'&&r.ok())
+   await action()
+   await saved
+  }
   const loose='Ohne Ordner'
   await page.goto('https://reader.example.org/')
   await feed('gA').waitFor()
@@ -81,8 +88,36 @@ async function run(){
   await page.locator('body>[role=status]',{hasText:'Could not save'}).waitFor()
   assert.equal(await feed('gB').count(),1)
   assert.equal(await feed('gA').count(),0)
+
+  // Alphabetical by default. Remember separate positions for the same
+  // subscription in multiple folders, without sending membership changes.
+  fail=false
+  item.groups=['A','B']
+  catalog.items.push({...item,id:24,name:'Zebra'},{...item,id:18,name:'Apple'})
+  const priorMoves=moves.length
+  await page.reload()
+  await feed('gA',24).waitFor()
+  assert.deepEqual(await order('gA'),[18,13,24])
+  await saveAfter(()=>feed('gA',24).dragTo(feed('gA',18),{targetPosition:{x:24,y:4}}))
+  assert.deepEqual(me.preferences.feedOrder.gA,[24,18,13])
+  await page.reload()
+  await feed('gA',24).waitFor()
+  assert.deepEqual(await order('gA'),[24,18,13])
+  assert.deepEqual(await order('gB'),[18,13,24])
+  const box=await feed('gA',18).boundingBox()
+  await saveAfter(()=>feed('gA',24).dragTo(feed('gA',18),{targetPosition:{x:24,y:box.height-4}}))
+  assert.deepEqual(await order('gA'),[18,24,13])
+  await feed('gA',24).press('Shift+F10')
+  await saveAfter(()=>page.getByRole('menuitem',{name:'Move up',exact:true}).click())
+  assert.deepEqual(await order('gA'),[24,18,13])
+  await folder('gA').press('Shift+F10')
+  await saveAfter(()=>page.getByRole('menuitem',{name:'Sort feeds alphabetically'}).click())
+  assert.deepEqual(await order('gA'),[18,13,24])
+  assert.equal(me.preferences.feedOrder.gA,undefined)
+  assert.equal(moves.length,priorMoves)
+  assert.equal(await page.locator('.feedBefore,.feedAfter,.feedOrigin').count(),0)
   assert.deepEqual(errors,[])
-  console.log('Sidebar drag, group preservation, unfiling, reload, keyboard and failure handling passed')
+  console.log('Sidebar drag order, membership, unfiling, reload, keyboard reset and failure handling passed')
  }finally{await browser.close()}
 }
 run().catch(err=>{console.error(err);process.exitCode=1})

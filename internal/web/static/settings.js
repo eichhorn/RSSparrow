@@ -93,7 +93,7 @@ const subpages37={
 const hints37={
  ai:'ai ki summary zusammenfassung übersetzen byok',aiAdmin:'ai ki openai lm studio lmstudio ollama embedding api key provider',
  prefs:'theme font dark contrast schrift design quick actions schnellaktionen subtle animations animationen sparrow surprises überraschungen',regional:'timezone zeitzone datum sprache language date zeit',
- reading:'sidebar views recent recently read updates zuletzt gelesen aktualisiert unread sort ungelesen features funktionen instapaper read later später lesen oauth verbinden connect',keys:'shortcuts hotkeys',noise:'priority priorität',
+ reading:'sidebar views seitenleiste starred favoriten notifications hinweise mitteilungen archive archiv recent recently read updates zuletzt gelesen aktualisiert unread sort ungelesen features funktionen instapaper read later später lesen oauth verbinden connect',keys:'shortcuts hotkeys',noise:'priority priorität',
  security:'2fa mfa totp passkey',policy:'registration register anmeldung mfa login signup',
  access43:'audit log invitations einladen zugang',oidc:'oidc issuer callback gruppen groups single sign-on sso',
  notices55:'quiet hours digest ruhezeit push sammelübersicht zustellung zeitplan',devices:'reeder google reader',mail:'imap newsletter smtp e-mail',backup:'restore backup',

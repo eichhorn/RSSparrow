@@ -71,6 +71,8 @@ module.exports = async function quality(page) {
  await page.context().setOffline(true)
  try {
   await page.goto(origin+'/')
+  assert.equal(await page.getAttribute('html','lang'),'en')
+  assert.equal(await page.getAttribute('input[type=search]','placeholder'),'Search saved stories')
   await page.fill('input[type=search]',title)
   assert.equal(await page.locator('details').count(),1)
   await page.locator('summary').last().click()

@@ -2,9 +2,11 @@
 
 ## Public authentication
 
-The anonymous UI starts in English. Authenticated startup loads the existing user preferences. The footer follows the card inside a shared wrapper hidden during authentication challenges. The authentik color icon uses the two original paths and translation from [the official press kit](https://goauthentik.io/img/press-kit/icon-color.svg). The mark belongs to authentik. Rendering it makes no external request.
+Sign-in, registration and initial setup start in English. The account endpoint supplies English for unset preferences. An explicit language takes precedence for both local and OpenID Connect users. The offline reader uses the saved language when available. The footer follows the card inside a shared wrapper hidden during authentication challenges. The authentik color icon uses the two original paths and translation from [the official press kit](https://goauthentik.io/img/press-kit/icon-color.svg). The mark belongs to authentik. Rendering it makes no external request.
 
 ## Reader policies
+
+Sidebar visibility and per-folder feed order use the existing account preferences. The client sorts only the sidebar indices to keep article references stable. Moving between folders still checks the catalog revision. Personal library imports remap ordered feed IDs to their new IDs. Cleanup and cache details come from the open article and require no extra request. Private full text stays out of the article cache.
 
 The public configuration returns a display label derived from the configured issuer. Recognized domains and conventional authentik and Keycloak paths are hints only. Custom domains or paths may return OpenID Connect. No icon service is contacted. The login screen observes the system theme until the authenticated reader applies saved preferences.
 

@@ -1,5 +1,9 @@
 # Roadmap
 
+## v0.3.2.3 · A more personal sidebar
+
+Drag feeds into the order you want and choose which sidebar views to show. The article menu keeps full-text details and reload controls within reach. New accounts start in English.
+
 ## v0.3.2.2 · Feed discovery and full-text cookies
 
 Website discovery checks more feed links and paths within the same request limit. Add feed also accepts GitHub repository and release list URLs. The [optional preview](browser.md) lets readers choose publisher preferences and verify full text. New choices have no RSSparrow time limit by default.

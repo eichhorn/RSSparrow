@@ -18,7 +18,7 @@ const save = (path, data) => fs.writeFileSync(work + '/' + path, JSON.stringify(
 function bootstrap() {
   const flow = json(__dirname + '/workflow.json')
   assert.equal(flow.id, 'RSSparrowVersion')
-  assert.deepEqual(flow.nodes.map(n => n.type), ['webhook', 'httpRequest', 'code', 'readWriteFile', 'pushover']
+  assert.deepEqual(flow.nodes.map(n => n.type), ['webhook', 'httpRequest', 'code', 'readWriteFile', 'pushover', 'noOp']
     .map(type => 'n8n-nodes-base.' + type))
   const [trigger, get, , write, alert] = flow.nodes
   assert.equal(trigger.parameters.authentication, 'jwtAuth')
@@ -35,7 +35,7 @@ function bootstrap() {
       .map(value => Buffer.from(JSON.stringify(value)).toString('base64url')).join('.')
     return 'Bearer ' + body + '.' + crypto.sign('RSA-SHA256', Buffer.from(body), privateKey).toString('base64url')
   }
-  const version = fs.existsSync(input) ? json(input).version : '0.0.0'
+  const version = json(input).version
   save('requests.json', {valid: token({version, commit}), expired: token({version, commit, exp: iat - 1}),
     report: token({failure: 'build'})})
   const base = 'https://raw.githubusercontent.com/eichhorn/RSSparrow/'
@@ -88,10 +88,9 @@ async function exercise() {
     await post(null, 401)
     await post(expired, 403)
     assert.equal(downloads + alerts.length, 0)
-    if (!fs.existsSync(input)) return console.log('Missing and expired JWTs rejected. No matching stable release to publish.')
     const {handbook, ...metadata} = json(input)
     const result = await post(valid)
-    assert.ok(result.path, 'Expected a file receipt')
+    assert.equal(result.path, 'docs/architecture.html', 'The success marker must preserve the first file receipt')
     assert.equal(result.version, metadata.version)
     assert.equal(downloads, 1)
     assert.equal(alerts.length, 0)

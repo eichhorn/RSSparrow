@@ -28,6 +28,16 @@ If the reader reports an unsupported encoding or invalid data, try an alternate 
 - **Archive** moves an article out of the active queue while keeping it available in the archive. Restore it to bring it back. Archiving is not a permanent backup.
 - Drag a feed onto another folder or use **Move to folder**. Dropping on Unfiled removes its folder memberships. The subscription stays active.
 
+## Customize your sidebar
+
+Open **Settings → Reading → Sidebar views** to show or hide **Starred**, **Read later**, **Archive** and **Notifications** individually. Hiding a view keeps its articles and notification settings. You can still open the inbox under **Settings → Notifications**.
+
+Feeds start in alphabetical order. Drag a feed above or below another feed in its folder. A line marks where it will land. You can also right-click a feed, long-press it or press **Shift+F10** and choose **Move up** or **Move down**. Choose **Sort feeds alphabetically** to reset just that folder. Each folder remembers its own order, including Unfiled. New subscriptions follow manually ordered feeds.
+
+## Full-text details
+
+In full-text mode, open **… → Full-text details** to check how many elements were filtered or when the article was preloaded. Choose **Show without cleanup** to compare the original content, **Apply cleanup** to switch back or **Reload** to refresh a preloaded copy. These controls appear only when relevant. Loading errors and requests for cookie choices stay in the article.
+
 ## Full-text cookies
 
 If the publisher asks for a cookie choice, open **Full-text cookies** from the article or the feed editor. Select the HTTPS article host and a duration under **Remember for**.
@@ -46,7 +56,7 @@ If your server lacks the [optional preview](browser.md), use **Enter cookies man
 | --- | --- |
 | Appearance | Choose theme and typography. List quick actions expose shortcuts directly on article rows. Subtle animations smooth transitions. Administrators can change the instance name and icons under Branding. |
 | Reading | Choose ordering and reading behavior. Use Read later locally or link a personal Instapaper account. Recently read lets you return to stories you opened. |
-| Regional | Choose language and time preferences. Check the time zone before scheduling actions. |
+| Regional | New accounts start in English. Choose your language and time preferences here. Check the time zone before scheduling actions. |
 | Keyboard shortcuts | Press ? to inspect bindings, edit a shortcut and press ? again to close. Avoid browser-reserved keys. |
 | Notifications | Review the inbox, select events and test delivery. Browser push also needs permission on this device. Check quiet hours when troubleshooting. |
 | Offline reading | Server precaching prepares stories centrally. Device copies let this browser read offline. Review cache size and clear local copies on shared devices. Browser storage limits still apply. |

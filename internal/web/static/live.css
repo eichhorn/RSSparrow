@@ -151,6 +151,10 @@ dialog .shareTabs{display:flex;padding:3px;gap:4px;margin:0 0 16px;border:1px so
 @media(max-width:520px){#sharePanel .format9{align-items:stretch;flex-direction:column}#sharePanel .format9 select{width:100%;max-width:none}.shareTabs button{font-size:12px}}
 
 /* Reader actions */
+#textDetails{display:block;margin:0}
+#textDetails>div{flex-wrap:wrap;justify-content:space-between;gap:8px 14px;padding-top:14px;border-top:1px solid var(--line);line-height:1.45}
+#textDetails>div:last-child{margin:0}
+#textDetails button{flex:none;color:var(--blue);max-width:100%}
 #readerPopup,#undoBar{position:fixed;z-index:500;background:var(--list);color:var(--fg);border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 26px #0003;font-size:14px}
 #readerPopup{padding:5px;width:min(240px,calc(100vw - 16px));max-height:calc(100dvh - 16px);overflow:auto}
 #readerPopup button{display:block;width:100%;padding:9px 12px;text-align:left;border-radius:7px;line-height:1.35;color:inherit}
@@ -760,6 +764,8 @@ nav.feedDragging .feedTarget{background:var(--active);color:var(--blue);border-r
 nav.feedDragging .feedTarget button{background:transparent;color:var(--blue)}
 nav.feedDragging .feedTarget svg{color:inherit}
 nav.feedDragging .feedTarget+.children{border-color:var(--blue)}
+nav.feedDragging .children .feedBefore{box-shadow:inset 0 2px var(--blue)}
+nav.feedDragging .children .feedAfter{box-shadow:inset 0 -2px var(--blue)}
 nav[aria-busy=true] .children [draggable=true]{cursor:progress}
 #feedDestination label{display:grid;gap:12px;overflow-wrap:anywhere}
 #feedDestination select{max-width:100%;width:100%;min-width:0}

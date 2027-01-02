@@ -1,5 +1,5 @@
 {
-  "version": "0.3.2.2",
-  "title": "Smarter feed discovery",
-  "description": "Enter a website address and RSSparrow looks for its RSS or Atom feed."
+  "version": "0.3.2.3",
+  "title": "A more personal sidebar",
+  "description": "Drag feeds into your preferred order and hide the views you rarely use."
 }

@@ -12,7 +12,11 @@ cleanup() {
 }
 trap cleanup EXIT
 
-mkdir -p "$RUNNER_TEMP/site-output"
+if [[ ! -s "$RUNNER_TEMP/site-output/version.json" ]]; then
+  echo 'Testing the success and failure branches with the offline release fixture.'
+  python3 -B deliver.py --manifest "$RUNNER_TEMP/site-fixture"
+  mv "$RUNNER_TEMP/site-fixture" "$RUNNER_TEMP/site-output"
+fi
 # Allow loopback requests only inside this isolated container.
 docker run --name "$name" --network none -d \
   --tmpfs /data/rssparrow:rw,nosuid,nodev,noexec,mode=1777 \

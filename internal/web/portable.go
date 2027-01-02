@@ -51,6 +51,22 @@ var retiredFilter = regexp.MustCompile(`(?i)(^|[[:space:](-])label:`)
 var idReference = regexp.MustCompile(`\b(feed_id|article_id):[0-9]+\b`)
 var uidPattern = regexp.MustCompile("^[0-9a-f]{64}$")
 
+func remapFeedOrder(order map[string][]int64, ids map[int64]int64) {
+	for folder, old := range order {
+		mapped := old[:0]
+		for _, key := range old {
+			if id := ids[key]; id != 0 {
+				mapped = append(mapped, id)
+			}
+		}
+		if len(mapped) == 0 {
+			delete(order, folder)
+		} else {
+			order[folder] = mapped
+		}
+	}
+}
+
 func (s *Server) portable(w http.ResponseWriter, r *http.Request, a actor) error {
 	if r.Method == "GET" {
 		w.Header().Set("Content-Disposition", `attachment; filename="RSSparrow-library.json"`)
@@ -233,6 +249,7 @@ func (s *Server) portable(w http.ResponseWriter, r *http.Request, a actor) error
 				list[i] = ids[n]
 			}
 		}
+		remapFeedOrder(prefs.FeedOrder, ids)
 		delete(prefs.Keys, "budgetView")
 		delete(prefs.Keys, "labels")
 		data.Preferences, _ = json.Marshal(prefs)
