@@ -381,7 +381,9 @@ Object.assign(english,{
 function releaseNotes(){
  const l=tr816
  return [
-  {version:'0.3.2.5',title:l('Offline-Bilder','Offline images'),
+  {version:'0.3.2.6',title:l('Titelbilder','Article covers'),
+   fixed:[l('Titelbilder erscheinen nur einmal, wenn der Volltext bereits eine andere WordPress-Bildgröße enthält. Lade gespeicherte Volltexte bei Bedarf neu.','Avoid duplicate covers when full text already includes another WordPress image size. Reload saved full text to refresh it.')]},
+  {version:'0.3.2.5',date:'2027-01-02',title:l('Offline-Bilder','Offline images'),
    fixed:[l('Fehlende Bilder lösen beim Offline-Abgleich seltener eine Zugriffssperre aus. Artikeltexte werden weiter gespeichert.','Missing images are less likely to trigger an access block during offline sync. Article text continues to download.')]},
   {version:'0.3.2.4',date:'2027-01-02',title:l('Ungelesene Artikel und Ordner','Unread articles and folders'),
    new:[

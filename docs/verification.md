@@ -1,4 +1,10 @@
-# Verification · v0.3.2.5
+# Verification · v0.3.2.6
+
+## Checks for v0.3.2.6
+
+Run `go test ./internal/feeds -run 'Test(Cruiselevel|CoverKey|ArticleImages)'`. The Cruiselevel fixture reproduces the responsive image choices observed on 2027-01-02. Compare only the optional cover with rendered images. Keep original fetch URLs, captions and distinct body variants. No image downloads or cache migrations are needed for comparison.
+
+After deployment reload full text for the affected story and verify one banner above the first paragraph. Existing cached HTML is unchanged until refreshed.
 
 ## Checks for v0.3.2.5
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.3.2.6 · Article covers
+
+- Show the cover once when the full text already includes a resized WordPress or CDN version. Reload previously saved full text to refresh it.
+
 ## v0.3.2.5 · Offline images
 
 - Skip unavailable publisher images without generating repeated 404 responses. Continue saving text if gallery links expire during sync.

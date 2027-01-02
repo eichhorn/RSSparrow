@@ -164,7 +164,13 @@ func extractWithCleanup(r io.Reader, base *url.URL, cleanup *Cleanup, routes ...
 	if e != nil {
 		return "", e
 	}
-	if lead != "" && !seen[lead] {
+	if lead != "" {
+		key := coverKey(lead)
+		for address := range seen {
+			if coverKey(address) == key {
+				return body, nil
+			}
+		}
 		if src := route(lead); src != "" {
 			body = "<figure>" + inlineImage(src, alt) + "</figure>" + body
 		}
