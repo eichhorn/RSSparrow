@@ -116,6 +116,19 @@
       "notes": "Notify the configured recipient only on a failed publication.",
       "notesInFlow": false,
       "executeOnce": true
+    },
+    {
+      "id": "982c6d15-9b59-4876-b260-b3c290246ae5",
+      "name": "No Operation, do nothing",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1088,
+        0
+      ],
+      "parameters": {},
+      "notes": "Return the file receipt unchanged after a successful website update.",
+      "notesInFlow": false
     }
   ],
   "connections": {
@@ -168,7 +181,13 @@
     },
     "Update Websites": {
       "main": [
-        [],
+        [
+          {
+            "node": "No Operation, do nothing",
+            "type": "main",
+            "index": 0
+          }
+        ],
         [
           {
             "node": "Send Push Notification",

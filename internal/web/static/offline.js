@@ -3,7 +3,7 @@ const lib=library54,main=document.querySelector('main'),search=document.querySel
 let urls=[],snapshot
 function renderShelf(){
  urls.forEach(url=>URL.revokeObjectURL(url));urls=[]
- const data=lib.read()||{items:[]},en=data.lang==='en',l=(de,eng)=>en?eng:de
+ const data=lib.read()||{items:[]},en=data.lang!=='de',l=(de,eng)=>en?eng:de
  document.documentElement.lang=en?'en':'de'
  snapshot=JSON.stringify(lib.read())
  main.replaceChildren()

@@ -94,6 +94,8 @@ try {
     assert.ok(names.every(name => /^[a-z0-9-]+\.(html|css|js|woff2|txt|svg)$/.test(name)))
     const html = read('one/docs/compose.html')
     assert.ok(html.includes(image) && html.includes(metadata.compose))
+    // Give isolated n8n checks a complete offline fixture before the new tag exists.
+    if (process.argv[2]) fs.cpSync(join(dir, 'one'), process.argv[2], {recursive: true, errorOnExist: true, force: false})
   }
   console.log('Stable website bundle checks passed.')
 } finally {

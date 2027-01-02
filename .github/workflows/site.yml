@@ -44,7 +44,7 @@ jobs:
           bash -n scripts/site/prepare.sh
           bash -n scripts/site/publish.sh
           npm ci --prefix scripts/handbook --ignore-scripts --no-audit --no-fund
-          node scripts/site-bundle-test.cjs
+          node scripts/site-bundle-test.cjs "$RUNNER_TEMP/site-fixture"
           node --test scripts/site/*-test.cjs
           python3 -B -m unittest discover -s scripts/site -p 'test_*.py' -v
       - name: Check published downloads and image digests without deploying
@@ -52,7 +52,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: bash scripts/site/prepare.sh preview
-      - name: Test the five n8n nodes and mock failure notifications
+      - name: Test the n8n success path and mock failure notifications
         if: github.event_name == 'pull_request'
         run: bash scripts/site/integration.sh
   website:

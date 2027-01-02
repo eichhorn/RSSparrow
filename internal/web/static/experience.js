@@ -1,5 +1,5 @@
 // Reader preferences and layout
-const defaults={sidebar:true,compact:false,thumbs:true,autoRead:true,measure:720,spacing:1.7,excerpts:[],left:0,middle:0}
+const defaults={lang:'en',sidebar:true,compact:false,thumbs:true,autoRead:true,measure:720,spacing:1.7,excerpts:[],left:0,middle:0}
 Object.assign(english,{
  'Seitenleiste':'Sidebar','Spalten zurücksetzen':'Reset columns','Kompakte Liste':'Compact list',
  'Vorschaubilder':'Thumbnails','Beim Öffnen als gelesen markieren':'Mark as read on open',
@@ -80,23 +80,36 @@ function toggleContent(){
 }
 let articleRequest
 function cancelArticle(){articleRequest?.abort();articleRequest=null}
-function displayArticle(box,a,data){
+function displayArticle(box,data){
+ showArticleImages(box,'<div class="fullArticle">'+data.html+'</div>')
+}
+function hasTextDetails(a){
+ const data=a.extracted
+ return !!(data?.cached||(data?.cleanup&&data.cleanup!=='off'))
+}
+function showTextDetails(a){
+ if(entries[current]!==a||excerpt(current)||!hasTextDetails(a))return
+ const data=a.extracted
  const l=tr816
  let controls=''
  if(data.cleanup && data.cleanup!=='off'){
-  const status=data.fallback?l('Standardansicht · zu wenig Text nach Bereinigung','Standard view · insufficient text after cleanup'):a.unfiltered?l('Ohne Bereinigung','Cleanup off'):l('Gefilterte Seitenelemente','Page elements filtered')+' · '+data.removed
+  const status=data.fallback?l('Standardansicht · zu wenig Text nach Bereinigung','Standard view · insufficient text after cleanup'):a.unfiltered?l('Ohne Bereinigung','Cleanup off'):l('Gefilterte Seitenelemente','Page elements filtered')+' · '+Number(data.removed)
   const label=a.unfiltered?l('Bereinigen','Apply cleanup'):l('Ohne Bereinigung anzeigen','Show without cleanup')
-  controls='<div class="fetchState cleanupStatus">'+status+(data.fallback?'':' <button type="button" class="more" data-cleanup>'+label+'</button>')+'</div>'
+  controls='<div><span>'+status+'</span>'+(data.fallback?'':'<button type="button" data-cleanup>'+label+'</button>')+'</div>'
  }
- if(data.cached)controls+='<div class="fetchState">'+l('Vorab geladen','Preloaded')+' · '+esc(absoluteStamp(data.cached,false))+' <button type="button" class="more" data-fresh>'+l('Neu laden','Reload')+'</button></div>'
- showArticleImages(box,controls+'<div class="fullArticle">'+data.html+'</div>')
- const fresh=box.querySelector('[data-fresh]')
- if(fresh)fresh.onclick=()=>{a.fresh=true;delete a.extracted;draw(true)}
- const toggle=box.querySelector('[data-cleanup]')
- if(toggle)toggle.onclick=()=>{
-  a.unfiltered=!a.unfiltered
+ if(data.cached)controls+='<div><span>'+l('Vorab geladen','Preloaded')+' · '+esc(absoluteStamp(data.cached,false))+'</span><button type="button" data-fresh>'+l('Neu laden','Reload')+'</button></div>'
+ const title=l('Volltextdetails','Full-text details')
+ dialog.setAttribute('aria-label',title)
+ dialog.addEventListener('close',()=>dialog.removeAttribute('aria-label'),{once:true})
+ modal(title,'<div id="textDetails">'+controls+'</div>')
+ for(const button of dialog.querySelectorAll('#textDetails button'))button.onclick=()=>{
+  dialog.close()
+  if(entries[current]!==a||a.extracted!==data||excerpt(current))return
+  if(button.hasAttribute('data-fresh'))a.fresh=true
+  else a.unfiltered=!a.unfiltered
   delete a.extracted
   draw(true)
+  $('#articleMenu')?.focus({preventScroll:true})
  }
 }
 async function renderArticle(a){
@@ -106,7 +119,7 @@ async function renderArticle(a){
   box.innerHTML=feed+(a.url?'<button class="more" data-do="content">'+t('Volltext')+' →</button>':'');return
  }
  if(a.extracted?.cached&&Date.now()/1000-a.extracted.cached>=86400)delete a.extracted
- if(a.extracted){displayArticle(box,a,a.extracted);scheduleProgress();return}
+ if(a.extracted){displayArticle(box,a.extracted);return}
  const controller=articleRequest=new AbortController()
  box.innerHTML=feed+'<div role="status" class="fetchState">'+t('Volltext wird geladen …')+'</div>'
  box.setAttribute('aria-busy','true')
@@ -120,7 +133,7 @@ async function renderArticle(a){
   const data=await res.json()
   if(controller.signal.aborted||entries[current]!==a||!box.isConnected)return
   if(!data.private)a.extracted=data
-  displayArticle(box,a,data)
+  displayArticle(box,data)
  }catch(error){
   if(controller.signal.aborted||!box.isConnected)return
   if(error.message==='paywall_required'){

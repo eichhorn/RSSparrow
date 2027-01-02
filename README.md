@@ -4,11 +4,11 @@
 
 # RSSparrow · Web & Feed Hub
 
-**v0.3.2.2 · Stable** — Follow RSS and Atom feeds on your own server. A Go worker collects stories in PostgreSQL. Open the web reader on any device and pick up where you left off.
+**v0.3.2.3 · Source** — Follow RSS and Atom feeds on your own server. A Go worker collects stories in PostgreSQL. Open the web reader on any device and pick up where you left off.
 
 | Build your library | Make time to read | Keep control |
 | --- | --- | --- |
-| Paste a site URL, discover sources, watch GitHub releases or import OPML. Drag feeds into folders. | Filter noise with Smart Rules. Save stories for a train ride, read offline or sync Read later with Instapaper. | Choose local accounts, passkeys or OpenID Connect. Inspect feed health and compare reading time with publishing volume. |
+| Paste a site URL, discover sources, watch GitHub releases or import OPML. Drag feeds between folders and arrange them in your preferred order. | Filter noise with Smart Rules. Save stories for a train ride, read offline or sync Read later with Instapaper. | Choose local accounts, passkeys or OpenID Connect. Inspect feed health and compare reading time with publishing volume. |
 
 Native iOS, macOS and Windows clients are planned for this same feed hub.
 

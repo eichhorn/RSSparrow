@@ -112,6 +112,11 @@ func testFederation(t *testing.T, db *sql.DB) {
 	if e != nil || a.Role != "Admin" || a.ID == 1 {
 		t.Fatal("identity collision", e)
 	}
+	profile := httptest.NewRecorder()
+	var account struct{ Preferences preferences }
+	if err := s.me(profile, httptest.NewRequest("GET", origin+"/api/v1/me", nil), a); err != nil || json.Unmarshal(profile.Body.Bytes(), &account) != nil || account.Preferences.Lang != "en" {
+		t.Fatal("new OIDC account must start in English", err)
+	}
 	for _, local := range []bool{false, true} {
 		raw, _ := json.Marshal(loginPolicy{Local: local, Mode: "optional"})
 		req := httptest.NewRequest("PUT", origin+"/api/v1/admin/security", strings.NewReader(string(raw)))

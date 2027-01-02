@@ -1,5 +1,5 @@
 'use strict'
-let me,book,baseline,state={...defaults,lang:'en'},entries=[],cursor,epoch=0,selection=0,searchTimer,poll,saveTimer,chain=Promise.resolve()
+let me,book,baseline,state={...defaults},entries=[],cursor,epoch=0,selection=0,searchTimer,poll,saveTimer,chain=Promise.resolve()
 Object.assign(english,{'Weitere laden':'Load more','Original öffnen':'Open original','Abmelden':'Sign out','Aktualisieren':'Refresh','Abruf vorgemerkt':'Refresh queued','Vorschaubilder werden über RSSparrow geladen.':'Previews are loaded through RSSparrow.','Anmeldung fehlgeschlagen':'Sign-in failed','Fehler beim Speichern':'Could not save','Abruf fehlgeschlagen':'Fetch failed','Warte auf ersten Abruf':'Waiting for first fetch','Neu laden':'Reload','Abrufintervall (Sekunden)':'Poll interval (seconds)','Zurücksetzen':'Reset','Passwort':'Password','Instanzname':'Instance name','Mit Docker Compose konfigurieren':'Configure using Docker Compose','Bitte erneut laden':'Please reload','Anmeldung erforderlich':'Sign in required'})
 Object.assign(english,{'Bitte zehn Sekunden zwischen Diagnosen warten.':'Wait ten seconds between diagnostics.','Bitte 30 Sekunden nach dem letzten Abruf warten.':'Wait 30 seconds after the last check.'})
 const feedErrors={health_cooldown:'Bitte zehn Sekunden zwischen Diagnosen warten.',refresh_cooldown:'Bitte 30 Sekunden nach dem letzten Abruf warten.',no_feed:'Kein Feed gefunden. Versuche es mit dem direkten RSS- oder Atom-Link der Website.',empty_feed:'Dieser Feed enthält noch keine Artikel.',unreachable_feed:'Feed nicht erreichbar. Bitte prüfe die Adresse.',duplicate_feed:'Diese Feed-URL ist schon abonniert.',feed_busy:'Bitte versuche es gleich noch einmal.'}
@@ -50,10 +50,16 @@ async function request(path,method='GET',data){
  }
  return res.json()
 }
-function save(){
+function save(immediate=false){
  clearTimeout(saveTimer)
  const owner=me,payload=structuredClone(state)
- saveTimer=setTimeout(()=>{chain=chain.then(()=>me===owner&&request('me','PATCH',payload)).catch(report)},180)
+ const enqueue=()=>{
+  const pending=chain.then(()=>owner&&me===owner&&request('me','PATCH',payload))
+  chain=pending.catch(err=>{if(me===owner)report(err)})
+  return pending
+ }
+ if(immediate===true)return enqueue()
+ saveTimer=setTimeout(enqueue,180)
 }
 const groupID=name=>'g'+encodeURIComponent(name).replaceAll("'","%27")
 function prepare(data){
@@ -61,6 +67,7 @@ function prepare(data){
  const names=new Set(data.groups)
  for(const f of data.items)for(const g of f.groups)names.add(g)
  book={adPolicy:data.ad_policy||"off",archived:data.archived||0,snoozed:data.snoozed||0,revision:data.revision,serial:0,groups:[...names].map(name=>({id:groupID(name),name})),items:data.items.map(f=>({...f,key:f.id,id:'f'+f.id,groups:f.groups.map(groupID)}))}
+ if(state.feedOrder)pruneFeedOrder()
  baseline=structuredClone(book)
 }
 function payload(b){
@@ -222,8 +229,8 @@ function applyBrand(){
 }
 async function start(instapaperResult=''){
  me=await request('me')
+ state={...defaults,closed:[],onlineIcons:false,theme:'auto',size:18,font:'Georgia,serif',...me.preferences}
  checkOffline34();await sync49()
- state={...defaults,lang:'de',closed:[],onlineIcons:false,theme:'auto',size:18,font:'Georgia,serif',...me.preferences}
  applyBrand()
  await select('Alle Artikel');refreshSearches();checkAlerts17()
  $('#signin').hidden=true;$('#app').hidden=false

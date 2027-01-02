@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.3.2.3 · A more personal sidebar
+
+- Drag feeds above or below one another within each folder. Use **Move up** and **Move down** from the context menu or restore alphabetical order.
+- Hide Starred, Read later, Archive and Notifications individually under **Reading → Sidebar views**. Saved articles and notification delivery stay intact.
+- Open **… → Full-text details** to inspect cleanup and preload information, toggle cleanup or reload the article.
+- Start new accounts in English, including accounts created through OpenID Connect. Keep existing language choices.
+
 ## v0.3.2.2 · Feed discovery and full-text cookies
 
 - Find feeds in nested RSS directories and on dedicated feed hosts. Check more common paths, including `/feed/` and `/?feed=rss2`, within the existing request limit.

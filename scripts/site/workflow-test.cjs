@@ -2,21 +2,23 @@
 const {test} = require('node:test')
 const assert = require('node:assert/strict')
 const flow = require('./workflow.json')
-const [hook, get, code, disk, push] = flow.nodes
+const [hook, get, code, disk, push, success] = flow.nodes
 
-test('four steps with a single error destination and no stored credentials', () => {
-  assert.deepEqual(flow.nodes.map(n => n.type), ['webhook','httpRequest','code','readWriteFile','pushover']
+test('a success marker with a single error destination and no stored credentials', () => {
+  assert.deepEqual(flow.nodes.map(n => n.type), ['webhook','httpRequest','code','readWriteFile','pushover','noOp']
     .map(type => 'n8n-nodes-base.' + type))
   assert.equal(flow.active, false)
   assert.ok(flow.nodes.every(n => n.notes && !n.credentials))
   assert.equal(push.parameters.userKey, '')
   assert.ok(push.executeOnce)
+  assert.deepEqual(success.parameters, {})
+  assert.equal(flow.connections[success.name], undefined)
   assert.equal(flow.settings.saveDataErrorExecution, 'none')
   assert.equal(flow.settings.saveDataSuccessExecution, 'none')
   assert.equal(flow.settings.saveManualExecutions, false)
   for (const [i,node] of [hook,get,code,disk].entries()) {
     const [main,error] = flow.connections[node.name].main
-    assert.deepEqual(main.map(e => e.node), i === 3 ? [] : [flow.nodes[i+1].name])
+    assert.deepEqual(main.map(e => e.node), [i === 3 ? success.name : flow.nodes[i+1].name])
     if (i) {
       assert.equal(node.onError, 'continueErrorOutput')
       assert.deepEqual(error.map(e => e.node), [push.name])

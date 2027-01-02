@@ -1,6 +1,6 @@
-const shell='rssparrow-shell-62',assets=['/library.js','/offline.html','/offline.js','/offline.css']
+const shell='rssparrow-shell-63',assets=['/library.js','/offline.html','/offline.js','/offline.css']
 self.addEventListener('install',event=>event.waitUntil(caches.open(shell).then(c=>c.addAll(assets)).then(()=>self.skipWaiting())))
-self.addEventListener('activate',event=>event.waitUntil(Promise.all([caches.delete("rssparrow-shell-56"),caches.delete('rssparrow-shell-55'),caches.delete('rssparrow-shell-54'),caches.delete('rssparrow-shell-53'),caches.delete('rssparrow-shell-34'),caches.delete('rssparrow-shell-49'),self.clients.claim()])))
+self.addEventListener('activate',event=>event.waitUntil(Promise.all([caches.delete('rssparrow-shell-62'),caches.delete("rssparrow-shell-56"),caches.delete('rssparrow-shell-55'),caches.delete('rssparrow-shell-54'),caches.delete('rssparrow-shell-53'),caches.delete('rssparrow-shell-34'),caches.delete('rssparrow-shell-49'),self.clients.claim()])))
 self.addEventListener('fetch',event=>{
  const req=event.request,u=new URL(req.url)
  if(req.method!=='GET'||u.origin!==location.origin)return

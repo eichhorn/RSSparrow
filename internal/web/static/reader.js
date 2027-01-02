@@ -45,7 +45,7 @@ function draw(reset=false){
  const filing=filingNav(item,names,counts)
  const folders=book.groups.map(g=>g.id).sort((a,b)=>label(a).localeCompare(label(b),state.lang))
  if(children.get(loose).length)folders.push(loose)
- $('nav').innerHTML=item('Alle Artikel',icon('inbox'))+item('Ungelesen',icon('circle'))+item('Favoriten',icon('star'))+(state.updates?item('updated',icon('transfer')):'')+(state.recent?item('recent',icon('checks')):'')+filing+'<h3><span>'+t('Ordner')+'</span><button data-do="manage">'+t('Verwalten')+'</button></h3>'+folders.map(id=>folder(id,item,children.get(id),label(id))).join('')
+ $('nav').innerHTML=item('Alle Artikel',icon('inbox'))+item('Ungelesen',icon('circle'))+(state.hideStarred?'':item('Favoriten',icon('star')))+(state.updates?item('updated',icon('transfer')):'')+(state.recent?item('recent',icon('checks')):'')+filing+'<h3><span>'+t('Ordner')+'</span><button data-do="manage">'+t('Verwalten')+'</button></h3>'+folders.map(id=>folder(id,item,children.get(id),label(id))).join('')
  $('#heading').textContent=label(filter);drawSearches();drawAlerts17()
  $('#rows').innerHTML=visible.map(i=>{
  const [n,title,intro]=entries[i]

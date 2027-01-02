@@ -6,7 +6,7 @@ function resetAlerts17(){
 }
 function drawAlerts17(){
  $('#ruleInbox')?.remove()
- if(!$('nav'))return
+ if(state.hideNotifications||!$('nav'))return
  const b=document.createElement('button')
  b.id='ruleInbox'
  b.innerHTML=icon('bell')+'<span>'+tr816('Hinweise','Notifications')+'</span><small>'+Number(alerts17.count)+'</small>'

@@ -373,7 +373,7 @@ func (s *Server) me(w http.ResponseWriter, r *http.Request, a actor) error {
 	case "GET", "HEAD":
 		return s.raw(w, r, `SELECT json_build_object('id',u.id,'login',login,'name',display_name,'role',role,'federated',u.issuer IS NOT NULL,
    'ai',EXISTS(SELECT 1 FROM ai_policy g JOIN ai_preferences p ON p.owner=u.id WHERE g.config->>'enabled'='true' AND p.config->>'enabled'='true' AND (p.config->>'own'='false' OR (g.config->>'byok'='true' AND g.config->>'localOnly'='false'))),
- 'deviceOffline',$3::boolean,'preferences',preferences-'instapaper','instance',json_build_object('title',title,'interval',poll_seconds,
+ 'deviceOffline',$3::boolean,'preferences','{"lang":"en"}'::jsonb || (preferences-'instapaper'),'instance',json_build_object('title',title,'interval',poll_seconds,
    'preset',coalesce(icon_preset,CASE WHEN app_icon IS NULL THEN $2::text ELSE 'custom' END),
    'hasApp',app_icon IS NOT NULL,'hasFav',favicon IS NOT NULL))
    FROM users u CROSS JOIN settings WHERE u.id=$1`, a.ID, defaultIconPreset, defaultOn("RSSPARROW_OFFLINE_DEFAULT"))

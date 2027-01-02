@@ -11,7 +11,8 @@ function toggleLater21(i){
 function filingNav(item,names,counts){
  names.set('archive',tr816('Archiv','Archive'));names.set('snoozed',tr816('Später lesen','Read later'))
  counts.set('archive',book.archived);counts.set('snoozed',book.snoozed)
- return item('snoozed',icon('bookmark'))+item('archive',icon('archive'))
+ return (state.hideReadLater?'':item('snoozed',icon('bookmark')))+
+  (state.hideArchive?'':item('archive',icon('archive')))
 }
 function markers21(a){
  let out=a.archived?'<span class="ruleLabel">'+tr816('Archiv','Archive')+'</span>':''

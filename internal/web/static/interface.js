@@ -44,7 +44,7 @@ document.addEventListener('error',e=>{if(e.target.matches?.('.icon img,.thumb'))
 document.addEventListener('load',e=>{if(e.target.matches?.('.icon img'))e.target.previousElementSibling.hidden=true},true)
 function folder(name,item,indices,label){
  const expanded=!state.closed.includes(name)
- const children=expanded?indices.map(i=>item(book.items[i].id,badge(i),true)).join(''):''
+ const children=expanded?orderedFeedIndices(name,indices).map(i=>item(book.items[i].id,badge(i),true)).join(''):''
  const target=' data-drop-folder="'+esc(name)+'"'
  return '<div class="folder"'+target+'><button class="toggle" data-folder="'+esc(name)+'" aria-expanded="'+expanded+'" aria-label="'+t(expanded?'Einklappen':'Aufklappen')+' · '+esc(label)+'">'+icon('down')+'</button>'+item(name,folderSign(state.folderIcons?.[name]))+'</div><div class="children"'+target+'>'+children+'</div>'
 }
