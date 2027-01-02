@@ -43,14 +43,15 @@ function draw(reset=false){
  const label=id=>id==='updated'?tr816('Aktualisiert','Updated'):id==='recent'?tr816('Zuletzt gelesen','Recently read'):names.get(id)??t(id)
  const item=(name,symbol,draggable=false)=>'<button '+(draggable?'draggable="true" ':'')+'data-filter="'+esc(name)+'" class="'+(filter===name?'selected':'')+'">'+symbol+'<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(label(name))+'</span><small>'+(counts.get(name)||'')+'</small></button>'
  const filing=filingNav(item,names,counts)
- const folders=book.groups.map(g=>g.id).sort((a,b)=>label(a).localeCompare(label(b),state.lang))
- if(children.get(loose).length)folders.push(loose)
+ const folders=orderedFolderIDs(children.get(loose).length>0)
  $('nav').innerHTML=item('Alle Artikel',icon('inbox'))+item('Ungelesen',icon('circle'))+(state.hideStarred?'':item('Favoriten',icon('star')))+(state.updates?item('updated',icon('transfer')):'')+(state.recent?item('recent',icon('checks')):'')+filing+'<h3><span>'+t('Ordner')+'</span><button data-do="manage">'+t('Verwalten')+'</button></h3>'+folders.map(id=>folder(id,item,children.get(id),label(id))).join('')
  $('#heading').textContent=label(filter);drawSearches();drawAlerts17()
  $('#rows').innerHTML=visible.map(i=>{
  const [n,title,intro]=entries[i]
  return '<div class="line70"><button data-id="'+i+'" class="row '+(entries[i].parentIndex!=null?'copyChild ':'')+(current===i?'selected ':'')+(unread(i)?'':'read')+'"><span class="source">'+badge(n)+'<span class="sourceName">'+esc(book.items[n].name)+'</span>'+(star(i)?icon('star'):'')+(entries[i].has_versions?'<span class="editionBadge" title="'+t('Artikelverlauf')+'">'+icon('clock')+'</span>':'')+stampHTML(entries[i].published,false)+'</span>'+(state.thumbs?'<img class="thumb" alt="" decoding="async" hidden data-preview="'+Number(entries[i].id)+'">':'')+positionIndicator(entries[i])+'<b>'+accessBadge(entries[i])+title+'</b>'+priorityBadge22(entries[i])+markers21(entries[i])+'<span class="summary">'+intro+'</span></button>'+quick70(i)+'</div>'+copyBar(i)+copyMore(i)
- }).join('')||'<p class="empty">'+t('Keine Artikel in dieser Ansicht')+'</p>'
+ }).join('')||(/^f\d+$/.test(filter)&&!appliedQuery&&feedVisit&&!feedVisit.all?
+  '<p class="empty">'+tr816('Keine ungelesenen Artikel','No unread articles')+'</p><button data-do="showFeedHistory">'+tr816('Alle Artikel anzeigen','Show all articles')+'</button>':
+  '<p class="empty">'+t('Keine Artikel in dieser Ansicht')+'</p>')
  highlightResults();watchPreviews()
  if(cursor)$('#rows').insertAdjacentHTML('beforeend','<button data-do="more">'+t('Weitere laden')+'</button>')
  const pos=visible.indexOf(current)
@@ -146,6 +147,7 @@ function act(a){
  case 'focus':if(visible.length&&!matchMedia('(max-width:720px)').matches)body.classList.toggle('focus');break
  case 'profile':profilePage();return
  case 'more':return more()
+ case 'showFeedHistory':clearSearch();return select(filter,false,true)
  case 'next':case 'prev':return pos===visible.length-1&&cursor&&a==='next'?more(true):openEntry(visible[pos+(a==='next'?1:-1)])
  case 'read':case 'star':return changeFlag(current,a)
  case 'search':

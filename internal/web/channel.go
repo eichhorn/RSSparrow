@@ -16,7 +16,7 @@ func demoAllowed(pattern string) bool {
 	case "GET /api/v1/instapaper/callback", "GET /api/v1/oidc/start", "GET /api/v1/oidc/callback":
 		return false
 	case "PATCH /api/v1/articles/{id}", "POST /api/v1/articles/{id}/organize", "POST /api/v1/login", "POST /api/v1/logout", "POST /api/v1/auth/step",
-		"POST /api/v1/articles/read", "POST /api/v1/articles/undo", "POST /api/v1/articles/organize",
+		"POST /api/v1/articles/read", "POST /api/v1/articles/undo", "POST /api/v1/articles/organize", "POST /api/v1/articles/visit",
 		"POST /api/v1/articles/{id}/activity", "PATCH /api/v1/articles/{id}/position",
 		"POST /api/v1/articles/{id}/opened", "POST /api/v1/notifications", "PATCH /api/v1/me":
 		return true

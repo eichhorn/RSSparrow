@@ -40,6 +40,28 @@ function checkModel(){
   assert.throws(()=>scope.navigate60(id),/Berechtigung/)
  }
  assert.deepEqual(Array.from(regular.children.get('prefs')),['prefs'])
+ assert.match(regular.terms.get('about'),/release notes versionshinweise/)
+ const version=read('../../../VERSION').trim()
+ const channel=require('./channel.cjs')
+ scope.esc=String
+ for(const lang of ['en','de']){
+  scope.state={lang}
+  scope.tr816=(de,en)=>lang==='en'?en:de
+  const notes=scope.releaseNotes()
+  if(channel(version).channel==='stable')assert.equal(notes[0].version,version,'Add the current stable release to About')
+  for(const [index,note] of notes.entries()){
+   if(index){
+    channel.assertNewer(notes[index-1].version,['v'+note.version])
+    assert.equal(new Date(note.date).toISOString().slice(0,10),note.date)
+   }
+   assert.ok(note.title&&[note.new,note.improved,note.fixed].some(group=>group?.length))
+  }
+  const markup=scope.releaseNotesHTML(notes[0].version)
+  assert.ok(markup.startsWith('<details class="releaseNotes"><summary>'+(lang==='en'?'Release notes':'Versionshinweise')+'</summary>'))
+  assert.equal((markup.match(/<details open>/g)||[]).length,1)
+  assert.ok(markup.includes('<details open><summary>v'+notes[0].version+' · '))
+  for(const label of lang==='en'?['New','Improved','Fixed']:['Neu','Verbessert','Behoben'])assert.ok(markup.includes('<h3>'+label+'</h3>'))
+ }
 }
 
 // Run from the signed-in Chromium suite with the settings dialog open.
@@ -60,13 +82,26 @@ async function checkRendered(page){
    const aligned=await page.locator('.settingsContent').evaluate(host=>{
     const left=selector=>host.querySelector(selector).getBoundingClientRect().left
     const edge=left('h2')
-    const aligned=['.projectTitle strong','.projectInfo p','.projectInfo dt','.projectLinks a','.credits']
+    const aligned=['.projectTitle strong','.projectInfo p','.projectInfo dt','.projectLinks a','.releaseNotes','.credits']
     const version=host.querySelector('.projectTitle span').getBoundingClientRect()
     const title=host.querySelector('.projectTitle strong').getBoundingClientRect()
     return host.scrollWidth<=host.clientWidth+1&&aligned.every(s=>Math.abs(left(s)-edge)<1)&&
      (version.top<title.bottom||Math.abs(version.left-edge)<1)
    })
    assert.ok(aligned,'About left alignment at '+width)
+   const notes=page.locator('.releaseNotes')
+   assert.equal(await notes.evaluate(el=>el.open),false)
+   await notes.locator(':scope > summary').press('Enter')
+   const releases=notes.locator('details')
+   if(await page.textContent('.projectTitle .releaseBadge')==='stable'){
+    assert.ok(await releases.first().locator('li').first().isVisible())
+    assert.ok((await releases.first().locator('summary').textContent()).startsWith(await page.textContent('.projectTitle span')))
+   }
+   await releases.nth(1).locator('summary').click()
+   assert.ok(await releases.nth(1).locator('li').first().isVisible())
+   assert.ok(await page.locator('.settingsContent').evaluate(host=>host.scrollWidth<=host.clientWidth+1),'Release notes at '+width)
+   await notes.locator(':scope > summary').press('Space')
+   assert.equal(await notes.evaluate(el=>el.open),false)
    await choose('personal')
    const ends=await page.locator('#myProfile div.settingRow span:last-child').evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect().right))
    assert.ok(ends.length>=3&&Math.max(...ends)-Math.min(...ends)<1,'profile alignment at '+width)
@@ -114,5 +149,5 @@ async function checkRendered(page){
 module.exports=checkRendered
 if(require.main===module){
  checkModel()
- console.log('Settings navigation, unique icons, role checks and nested pages passed')
+ console.log('Settings navigation, unique icons, role checks, nested pages and release notes passed')
 }

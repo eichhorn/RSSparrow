@@ -11,7 +11,8 @@ import (
 )
 
 type preferences struct {
-	FeedOrder map[string][]int64 `json:"feedOrder,omitempty"`
+	FeedOrder   map[string][]int64 `json:"feedOrder,omitempty"`
+	FolderOrder []string           `json:"folderOrder,omitempty"`
 
 	LegacyInstapaper bool `json:"instapaper,omitempty"` // Accept older clients without granting consent.
 	LinkCards        bool `json:"linkCards"`
@@ -150,10 +151,18 @@ func (p *preferences) valid() bool {
 			return false
 		}
 	}
-	// Each folder (including Unfiled) may independently rank a subscription.
-	if len(p.FeedOrder) > 5001 {
+	// Folder IDs are derived from names, so they also survive portable imports.
+	if len(p.FolderOrder) > 5001 || len(p.FeedOrder) > 5001 {
 		return false
 	}
+	folders := make(map[string]bool, len(p.FolderOrder))
+	for _, id := range p.FolderOrder {
+		if id == "" || len(id) > 2048 || folders[id] {
+			return false
+		}
+		folders[id] = true
+	}
+	// Each folder (including Unfiled) may independently rank a subscription.
 	for folder, order := range p.FeedOrder {
 		if folder == "" || len(folder) > 2048 || len(order) == 0 || len(order) > 5000 {
 			return false

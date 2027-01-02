@@ -23,6 +23,10 @@ If the reader reports an unsupported encoding or invalid data, try an alternate 
 
 ## Daily reading
 
+Open a feed to see unread articles. As you read, the unread count drops and each story stays in place with a read marker. When you switch to another feed or view and return, only unread stories appear. Mark a story unread before leaving to keep it on the list.
+
+To find a story again, open the feed’s context menu and choose **Show all articles**. This option also appears when there are no unread articles. Choose **Show unread only** to start a fresh list. Leaving the feed also resets the choice. You can still search read stories or browse them in a folder.
+
 - **All articles** collects your subscriptions. **Unread** narrows the queue. Opening a story displays it in the reader.
 - **Starred** is a collection of favorites. **Read later** is a queue of things to come back to. You can use both on one story.
 - **Archive** moves an article out of the active queue while keeping it available in the archive. Restore it to bring it back. Archiving is not a permanent backup.
@@ -33,6 +37,8 @@ If the reader reports an unsupported encoding or invalid data, try an alternate 
 Open **Settings → Reading → Sidebar views** to show or hide **Starred**, **Read later**, **Archive** and **Notifications** individually. Hiding a view keeps its articles and notification settings. You can still open the inbox under **Settings → Notifications**.
 
 Feeds start in alphabetical order. Drag a feed above or below another feed in its folder. A line marks where it will land. You can also right-click a feed, long-press it or press **Shift+F10** and choose **Move up** or **Move down**. Choose **Sort feeds alphabetically** to reset just that folder. Each folder remembers its own order, including Unfiled. New subscriptions follow manually ordered feeds.
+
+Drag a folder heading above or below another folder to move it with its feeds. The folder menu also offers **Move up**, **Move down** and **Sort folders alphabetically**. Resetting the folder order preserves the order of feeds within each folder. RSSparrow saves both choices with your account.
 
 ## Full-text details
 
@@ -87,4 +93,6 @@ Use **My account** to check your profile and role. Under **Security**, register 
 4. **AI providers** sets models, endpoints and limits for the assistant. Connecting a paid provider can incur charges.
 5. **Backups** shows scheduling and recent runs when the maintenance service is configured. Test recovery independently.
 
-Open **About** for the installed version, channel, source and component licenses. Include version and channel in bug reports. Remove personal URLs and credentials from screenshots.
+Open **About** for the installed version, channel, source and component licenses. Expand **Release notes** to read what changed in your version, then open an older version to see its highlights. The notes are included with the app and require no connection to GitHub.
+
+Include version and channel in bug reports. Remove personal URLs and credentials from screenshots.

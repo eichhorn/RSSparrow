@@ -115,6 +115,10 @@ function openReaderMenu(target,x,y){
   const index=book.items.findIndex(f=>f.id===id)
   const visit=()=>{clearSearch();return select(id)}
   add('Öffnen','Open',visit)
+  if(index>=0){
+   const all=feedVisit?.id===id&&feedVisit.all
+   add(all?'Nur ungelesene Artikel':'Alle Artikel anzeigen',all?'Show unread only':'Show all articles',()=>{clearSearch();return select(id,false,!all)})
+  }
   if(index>=0||id.startsWith('g'))add('Regel erstellen','Create rule',()=>rulesPage('new',index>=0?{feed:book.items[index].key}:{folder:decodeURIComponent(id.slice(1))}))
   if(index>=0||id==='Ungelesen')add('Noise Control','Noise Control',()=>noisePage())
   if(index>=0&&feedDragSource(target)&&book.groups.length)add('In Ordner verschieben …','Move to folder…',()=>chooseFeedFolder(target))

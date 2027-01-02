@@ -36,3 +36,21 @@ func TestFeedOrderPreferences(t *testing.T) {
 		}
 	}
 }
+
+func TestFolderOrderPreferences(t *testing.T) {
+	p := preferences{Theme: "auto", Lang: "en", FolderOrder: []string{"gTech", "Ohne Ordner", "gArt%20%26%20Culture"}}
+	if !p.valid() {
+		t.Fatal("folder order including Unfiled must be accepted")
+	}
+	data, err := json.Marshal(p)
+	var saved preferences
+	if err != nil || json.Unmarshal(data, &saved) != nil || !reflect.DeepEqual(saved.FolderOrder, p.FolderOrder) {
+		t.Fatal("folder order did not round-trip")
+	}
+	for _, invalid := range [][]string{{""}, {"gA", "gA"}, {strings.Repeat("x", 2049)}, make([]string, 5002)} {
+		p.FolderOrder = invalid
+		if p.valid() {
+			t.Fatal("invalid folder order accepted")
+		}
+	}
+}

@@ -1,8 +1,15 @@
-# Verification · v0.3.2.3
+# Verification · v0.3.2.4
 
 Run `sh scripts/check.sh` for Go tests, vet, formatting, JavaScript checks, mailbox fixtures, license and version consistency. Use `RSSPARROW_DISPOSABLE=yes sh scripts/ci.sh` only on a disposable Docker host with Compose, Chrome, Node, Python and port 8080 available. This creates temporary databases, exercises setup, PostgreSQL, sync, backup and browser behavior, then removes the test volumes. Development revisions also test the disposable demo.
 
 See [Actions](https://github.com/eichhorn/RSSparrow/actions) for results by commit. Before announcing a release, verify anonymous image pulls, both platform manifests, the Compose checksum and the release source. Test integrations with dedicated accounts before relying on them.
+
+## Checks for v0.3.2.4
+
+- Run `node scripts/feed-visit-test.cjs` to check pagination, search, bulk actions and delayed writes. In `scripts/feed-visit-browser.cjs`, read a story, refresh the list, switch feeds and come back. Check history, an empty feed, folders and All articles. The PostgreSQL suite checks cursor boundaries, foreign feed IDs, request validation, group archiving and read-only behaviour.
+- Run `node scripts/feed-drag-test.cjs` and `go test ./internal/web -run TestFolderOrderPreferences`. Verify dragging above and below expanded folders, moving with the keyboard, restoring alphabetical order and reloading the saved order.
+- Run `node scripts/settings-refresh-test.cjs`. Check the installed version, historical dates and translated categories in About. Confirm release notes start collapsed and older releases expand independently.
+- Before publication run the disposable Docker and Chromium suite, then verify the published image, version, website and handbook as described in the [release checklist](releases.md).
 
 ## Checks for v0.3.2.3
 

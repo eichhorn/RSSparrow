@@ -4,7 +4,7 @@
 
 # RSSparrow · Web & Feed Hub
 
-**v0.3.2.3 · Stable** — Follow RSS and Atom feeds on your own server. A Go worker collects stories in PostgreSQL. Open the web reader on any device and pick up where you left off.
+**v0.3.2.4 · Source** — Follow RSS and Atom feeds on your own server. A Go worker collects stories in PostgreSQL. Open the web reader on any device and pick up where you left off.
 
 | Build your library | Make time to read | Keep control |
 | --- | --- | --- |

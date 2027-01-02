@@ -6,6 +6,10 @@ Sign-in, registration and initial setup start in English. The account endpoint s
 
 ## Reader policies
 
+Each tab tracks the article IDs displayed during the current single-feed visit. The first page uses the existing unread filter. For subsequent pages and refreshes the read-only `POST /articles/visit` accepts those IDs as a JSON array in `keep`. PostgreSQL includes matching read rows before ranking and pagination, subject to the same owner, feed, visibility and filing constraints. Switching views or signing out discards the set. Searches and explicit history access stay separate. No per-visit data is written to the database.
+
+Folder order is a per-account list of sidebar group identifiers. Renaming a folder updates its position. Unranked folders follow in alphabetical order. Reordering does not change subscription membership or the feed order inside a folder.
+
 Sidebar visibility and per-folder feed order use the existing account preferences. The client sorts only the sidebar indices to keep article references stable. Moving between folders still checks the catalog revision. Personal library imports remap ordered feed IDs to their new IDs. Cleanup and cache details come from the open article and require no extra request. Private full text stays out of the article cache.
 
 The public configuration returns a display label derived from the configured issuer. Recognized domains and conventional authentik and Keycloak paths are hints only. Custom domains or paths may return OpenID Connect. No icon service is contacted. The login screen observes the system theme until the authenticated reader applies saved preferences.

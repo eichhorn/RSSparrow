@@ -5,6 +5,8 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+
+	"github.com/lib/pq"
 )
 
 func (s *Server) articles(w http.ResponseWriter, r *http.Request, a actor) error {
@@ -26,8 +28,41 @@ func (s *Server) articles(w http.ResponseWriter, r *http.Request, a actor) error
     CASE WHEN isfinite(wake_at) THEN extract(epoch from wake_at)::bigint END AS wake,articles.edition,articles.opened_edition,(articles.edition>1 AND EXISTS(SELECT 1 FROM article_versions v JOIN users u ON u.id=articles.owner WHERE v.article=articles.id AND v.edition>=articles.edition-u.history_limit AND v.replaced>now()-make_interval(days=>u.history_days))) has_versions,published,feed,is_read,starred,(SELECT json_object_agg(CASE WHEN full_text THEN 'full' ELSE 'feed' END,json_build_object('fraction',fraction,'revision',revision)) FROM reader_positions WHERE article=articles.id) positions
     FROM articles WHERE owner=$1 AND id=$2)t`, a.ID, resourceID(r))
 	}
+	return s.articlePage(w, r, a, articleScope{markRead: r.Method == http.MethodPost})
+}
+
+type articleScope struct {
+	keep     []int64
+	markRead bool
+	filing   *filingRequest
+}
+
+// feedVisit is a read-only list query. The body keeps long visits out of URLs.
+// Only the unread predicate changes. Ownership, feed and filing still apply.
+func (s *Server) feedVisit(w http.ResponseWriter, r *http.Request, a actor) error {
+	var visit struct {
+		Keep []int64 `json:"keep"`
+	}
+	if r.URL.Query().Has("through") || decode(r, &visit) != nil || len(visit.Keep) == 0 {
+		return invalid
+	}
+	return s.articlePage(w, r, a, articleScope{keep: visit.Keep})
+}
+
+func (s *Server) articlePage(w http.ResponseWriter, r *http.Request, a actor, scope articleScope) error {
 	q := r.URL.Query()
 	view := q.Get("view")
+	bulk := scope.markRead || scope.filing != nil
+	if len(scope.keep) > 0 {
+		if view != "unread" || q.Get("feed") == "" || q.Has("q") {
+			return invalid
+		}
+		for _, id := range scope.keep {
+			if id <= 0 {
+				return invalid
+			}
+		}
+	}
 	if view == "snoozed" {
 		view = "later"
 	}
@@ -78,7 +113,7 @@ func (s *Server) articles(w http.ResponseWriter, r *http.Request, a actor) error
 	}
 	bind := func(v any) string { args = append(args, v); return "$" + strconv.Itoa(len(args)) }
 	weightPrefix, weightField := "", ""
-	if priority.weighted && r.Method == "GET" {
+	if priority.weighted && !bulk {
 		weightPrefix = priority.weights(bind)
 		from += " JOIN weights w ON w.id=a.feed"
 		weightField = ",w.tier"
@@ -126,7 +161,11 @@ func (s *Server) articles(w http.ResponseWriter, r *http.Request, a actor) error
 	case "starred":
 		query += " AND a.starred"
 	case "unread":
-		query += " AND NOT a.is_read"
+		if len(scope.keep) > 0 {
+			query += " AND (NOT a.is_read OR a.id=ANY(" + bind(pq.Array(scope.keep)) + "::bigint[]))"
+		} else {
+			query += " AND NOT a.is_read"
+		}
 	case "", "all", "archive", "later":
 	default:
 		return invalid
@@ -162,7 +201,7 @@ func (s *Server) articles(w http.ResponseWriter, r *http.Request, a actor) error
 		eligible += " AND ci.article=ci.anchor"
 	}
 	overlay := ""
-	if q.Get("aiGroups") == "1" && (cluster || mode == "smart") && (r.Method == "GET" || q.Has("event") || q.Has("copies")) {
+	if q.Get("aiGroups") == "1" && (cluster || mode == "smart") && (!bulk || q.Has("event") || q.Has("copies")) {
 		overlay, err = s.overlay42(r.Context(), a.ID, mode == "smart", cluster, bind)
 		if err != nil {
 			return err
@@ -187,7 +226,7 @@ func (s *Server) articles(w http.ResponseWriter, r *http.Request, a actor) error
 		query += " AND " + eligible + " AND ci.anchor=" + bind(group)
 		projection += ",ci.reason AS copy_reason,ci.anchor AS copy_group"
 	}
-	if r.Method == "POST" {
+	if bulk {
 		top, err := strconv.ParseInt(q.Get("through"), 10, 64)
 		if err != nil || top <= 0 {
 			return invalid
@@ -196,11 +235,11 @@ func (s *Server) articles(w http.ResponseWriter, r *http.Request, a actor) error
 		if overlay != "" {
 			ids = "WITH " + overlay + ids
 		}
-		if strings.HasSuffix(r.URL.Path, "/organize") {
+		if scope.filing != nil {
 			if !q.Has("copies") && !q.Has("event") {
 				return invalid
 			}
-			return s.fileRows(w, r, ids, args, true)
+			return s.fileRows(w, r, ids, args, *scope.filing, true)
 		}
 		return s.bulkFlags(w, r, a, ids, args)
 	}

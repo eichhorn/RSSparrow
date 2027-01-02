@@ -111,6 +111,46 @@ async function test(){
  assert.deepEqual(Array.from(scope.state.feedOrder.gC),[21,2,17,3])
  scope.renameFeedOrder('gC',null)
  assert.equal(scope.state.feedOrder.gC,undefined)
+
+ // The folder list is independent of per-folder subscription positions.
+ const folders=()=>Array.from(scope.orderedFolderIDs())
+ const folderMenu=id=>{
+  const menu={}
+  const target={dataset:{filter:id},closest:selector=>selector==='.folder'?{}:null}
+  scope.feedOrderMenu(target,id,(de,en,fn)=>menu[en]=fn)
+  return menu
+ }
+ const beforeFolders=structuredClone(book),priorSaves=saves.length
+ assert.deepEqual(folders(),['gA','gB','gNew',loose])
+ scope.placeSidebarItem('gB',null,{key:'gA'})
+ assert.deepEqual(folders(),['gB','gA','gNew',loose])
+ scope.placeSidebarItem('gB',null,{key:'gNew',after:true})
+ assert.deepEqual(folders(),['gA','gNew','gB',loose])
+ scope.placeSidebarItem('gB',null,{key:'gB'})
+ scope.placeSidebarItem('gB',null,{key:'gMissing'})
+ assert.equal(saves.length,priorSaves+2)
+ folderMenu(loose)['Move up']()
+ assert.deepEqual(folders(),['gA','gNew',loose,'gB'])
+ assert.deepEqual(Array.from(scope.orderedFolderIDs(false)),['gA','gNew','gB'])
+ folderMenu(loose)['Move down']()
+ assert.deepEqual(folders(),['gA','gNew','gB',loose])
+ assert.deepEqual(structuredClone(book),beforeFolders)
+ scope.save=()=>Promise.reject(Error('failed'))
+ folderMenu('gB')['Sort folders alphabetically']()
+ await Promise.resolve()
+ assert.deepEqual(folders(),['gA','gNew','gB',loose])
+ scope.save=saver
+ book.groups.push({id:'gAbc',name:'Abc'})
+ assert.deepEqual(folders(),['gA','gNew','gB',loose,'gAbc'])
+ scope.renameFeedOrder('gNew','Z')
+ assert.deepEqual(Array.from(scope.state.folderOrder),['gA','gZ','gB',loose])
+ scope.renameFeedOrder('gZ','B')
+ assert.deepEqual(Array.from(scope.state.folderOrder),['gA','gB',loose])
+ scope.renameFeedOrder('gA',null)
+ assert.deepEqual(Array.from(scope.state.folderOrder),['gB',loose])
+ folderMenu('gB')['Sort folders alphabetically']()
+ assert.equal(scope.state.folderOrder,undefined)
+ assert.deepEqual(folders(),['gA','gAbc','gB','gNew',loose])
  console.log('Sidebar order, keyboard reset, membership, revision, rollback and rename checks passed')
 }
 test().catch(err=>{console.error(err);process.exitCode=1})

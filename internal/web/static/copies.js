@@ -63,8 +63,9 @@ async function toggleCopies(i,more=false){
   try{
    const q=groupQuery(a)
    if(more)q.set('before',a.moreCopies)
-   const page=await request('articles?'+q)
+   const page=await articlePage(q)
    if(a!==entries[i])return
+   rememberFeedRows(page)
    const known=new Set(entries.map(row=>row.id))
    a.children19??=[]
    for(const row of page.items){
@@ -89,14 +90,15 @@ async function separateCopy(i,separate){
  if(a===entries[i])await select(filter)
 }
 async function readCopies(i){
- const a=entries[i]
+ const a=entries[i],version=epoch,owner=me
  if(!a||!(a.copy_group||a.event_group))return
  if(!state.skipConfirm&&!confirm(tr816('Alle Originale dieser Gruppe in der aktuellen Ansicht als gelesen markieren?','Mark all copies in this view as read?')))return
  const q=groupQuery(a)
  q.set('through',a.watermark)
- const result=await request('articles/read?'+q,'POST')
+ const result=await writeRead(request('articles/read?'+q,'POST'))
+ if(me!==owner)return
  if(result.count)rememberUndo(result.undo,result.count+' · '+t('Als gelesen markiert'),true)
  else notify(tr816('Keine ungelesenen Artikel','No unread articles'))
  if(saved.items.length)refreshSearches()
- if(a===entries[i])await select(filter)
+ if(version===epoch&&a===entries[i])await select(filter)
 }

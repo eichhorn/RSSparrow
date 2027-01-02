@@ -1,5 +1,9 @@
 # Roadmap
 
+## v0.3.2.4 · Reading one feed at a time
+
+Read through a feed without losing your place. Return to see only unread articles, arrange folders in the sidebar and browse release notes in About.
+
 ## v0.3.2.3 · A more personal sidebar
 
 Drag feeds into the order you want and choose which sidebar views to show. The article menu keeps full-text details and reload controls within reach. New accounts start in English.

@@ -9,7 +9,7 @@ a{color:var(--blue);text-decoration:none}
 #appName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .settingsContent img{object-fit:contain;vertical-align:middle}
 .settingsContent input[type=file]{max-width:65%}
-[data-do=more]{margin:14px auto;color:var(--blue)}
+[data-do=more],[data-do=showFeedHistory]{margin:14px auto;color:var(--blue)}
 
 #reader .copy .fullArticle{white-space:normal}
 #reader .fullArticle :is(h2,h3,h4,h5,h6){font-family:system-ui,sans-serif;line-height:1.28;margin:1.55em 0 .65em;font-size:1.12em}
@@ -747,8 +747,9 @@ body.noArticles71 #app>main,body.noArticles71 #middle{display:none}
 #ad74 #warning74{color:light-dark(#984600,#ffc27a)}
 #ad74 .hint73{line-height:1.5}
 
-/* Feed moves use the full row. Keep the handle in the existing gutter. */
-nav .children [draggable=true]{position:relative;cursor:grab}
+/* Keep the feed handle in the existing gutter and leave folder toggles free. */
+nav [data-drop-folder] [draggable=true]{position:relative;cursor:grab}
+nav .folder [draggable=true]{-webkit-touch-callout:none;user-select:none}
 nav .children [draggable=true] img{pointer-events:none;-webkit-user-drag:none}
 @media (hover:hover){
  nav .children [draggable=true]:is(:hover,:focus-visible)::before{
@@ -756,7 +757,7 @@ nav .children [draggable=true] img{pointer-events:none;-webkit-user-drag:none}
   background:radial-gradient(circle,var(--muted) 1px,transparent 1.2px) 0 0/4px 4px;opacity:.7
  }
 }
-nav .feedOrigin{opacity:.52}
+nav .feedOrigin,nav .folder:has(.feedOrigin)+.children{opacity:.52}
 nav .feedUnfiled,nav .feedDropHint{padding:9px 10px;color:var(--muted);font-size:13px;border-radius:8px}
 nav .feedUnfiled{position:sticky;bottom:0;z-index:1;margin-top:5px;border:1px dashed var(--muted);text-align:center;background:var(--nav)}
 nav .feedDropHint{padding:3px 6px 6px 30px;font-size:12px}
@@ -766,6 +767,11 @@ nav.feedDragging .feedTarget svg{color:inherit}
 nav.feedDragging .feedTarget+.children{border-color:var(--blue)}
 nav.feedDragging .children .feedBefore{box-shadow:inset 0 2px var(--blue)}
 nav.feedDragging .children .feedAfter{box-shadow:inset 0 -2px var(--blue)}
-nav[aria-busy=true] .children [draggable=true]{cursor:progress}
+nav.feedDragging :is(.folder,.children):is(.feedBefore,.feedAfter){position:relative}
+nav.feedDragging .folder.feedBefore::before,nav.feedDragging :is(.folder,.children).feedAfter::after{
+ content:"";position:absolute;inset:0 0 auto;height:2px;background:var(--blue);pointer-events:none
+}
+nav.feedDragging :is(.folder,.children).feedAfter::after{top:auto;bottom:0}
+nav[aria-busy=true] [draggable=true]{cursor:progress}
 #feedDestination label{display:grid;gap:12px;overflow-wrap:anywhere}
 #feedDestination select{max-width:100%;width:100%;min-width:0}

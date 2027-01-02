@@ -27,6 +27,7 @@ function signOut(){
  const refreshLogin=!!me
  resetAlerts17();resetSearches();forgetUndo();stopReading();cancelArticle();
  epoch++;selection++;clearInterval(poll);clearTimeout(saveTimer);clearTimeout(searchTimer)
+ feedVisit=null;pendingReads.clear()
  preview71=null;me=null;entries=[];book=baseline=null;current=-1;visible=[];input.value=''
  dialog.close();dialog.replaceChildren()
  for(const id of ['#reader','#rows','nav','#heading'])$(id).replaceChildren()
@@ -97,7 +98,15 @@ async function done(next,tab,onSaved){
 }
 const chronological71=f=>['Alle Artikel','Ungelesen',loose].includes(f)||/^f\d+$/.test(f)||f.startsWith('g')
 let preview71=null
-function query(f){
+// A visit belongs to one open feed in this tab. Searches use the full library
+// scope and never add results to the visit. A new visit starts unread-only.
+let feedVisit=null
+const pendingReads=new Set()
+async function writeRead(pending){
+ pendingReads.add(pending)
+ try{return await pending}finally{pendingReads.delete(pending)}
+}
+function query(f,visit=feedVisit){
  const q=new URLSearchParams()
  if(state.aiGroups)q.set('aiGroups','1')
  if(!state.noClusters)q.set('cluster','1')
@@ -111,24 +120,45 @@ function query(f){
  if(f==='updated'||f==='recent')q.set('view',f)
  if(f==='Favoriten')q.set('view','starred')
  if(f===loose)q.set('loose','1')
- if(/^f\d+$/.test(f))q.set('feed',f.slice(1))
+ if(/^f\d+$/.test(f)){
+  q.set('feed',f.slice(1))
+  if(!input.value.trim()&&!(visit?.id===f&&visit.all))q.set('view','unread')
+ }
  if(f.startsWith('g'))q.set('folder',decodeURIComponent(f.slice(1)))
  if(input.value.trim()){q.set('q',input.value.trim());q.set('zone',searchZone())}
  return q
 }
+function retainedArticles(q,visit=feedVisit){
+ if(visit?.ids.size&&q.get('view')==='unread'&&'f'+q.get('feed')===visit.id)
+  return [...visit.ids]
+}
+function articlePage(q,visit=feedVisit){
+ const keep=retainedArticles(q,visit)
+ return keep?request('articles/visit?'+q,'POST',{keep}):request('articles?'+q)
+}
+function rememberFeedRows(page){
+ if(feedVisit&&!feedVisit.all&&!appliedQuery)for(const row of page.items)feedVisit.ids.add(row.id)
+}
 function appendPage(page){
+ rememberFeedRows(page)
  const index=new Map(book.items.map((f,i)=>[f.key,i]))
  const existing=new Set(entries.map(a=>a.id))
  for(const row of page.items)if(index.has(row.feed)&&!existing.has(row.id))entries.push(Object.assign([index.get(row.feed),esc(row.title),esc(row.summary)],row))
  cursor=page.before
  copyOrder()
 }
-async function select(f,background=false){
+async function select(f,background=false,showAll){
  const version=++epoch
  selection++
- const params=query(f)
+ const visit=!/^f\d+$/.test(f)?null:
+  feedVisit?.id===f&&showAll===undefined?feedVisit:{id:f,all:!!showAll,ids:new Set()}
+ const params=query(f,visit)
+ if(pendingReads.size){
+  await Promise.allSettled([...pendingReads])
+  if(version!==epoch||!me)return
+ }
  let data,page
- try{[data,page]=await Promise.all([request('catalog'),request('articles?'+params)])}
+ try{[data,page]=await Promise.all([request('catalog'),articlePage(params,visit)])}
  catch(err){
   if(version!==epoch||!me)return
   if(!err.syntax)throw err
@@ -140,6 +170,7 @@ async function select(f,background=false){
  appliedQuery=params.get('q')||''
  prepare(data)
  if(!['Alle Artikel','Ungelesen','Favoriten','recent','updated','archive','snoozed',loose].includes(f)&&!book.items.some(x=>x.id===f)&&!book.groups.some(x=>x.id===f))return select('Alle Artikel')
+ feedVisit=visit
  preview71=null;temporaryFull=null;filter=f;current=-1;entries=[];appendPage(page)
  if(!background){body.dataset.pane='list';$('#rows').scrollTop=0}
  draw(true)
@@ -167,7 +198,7 @@ async function more(open=false){
  if(!cursor)return
  const version=epoch,first=entries.length,before=cursor,q=query(filter)
  q.set('before',before)
- const page=await request('articles?'+q)
+ const page=await articlePage(q)
  if(version!==epoch||before!==cursor)return
  appendPage(page);draw()
  if(open&&entries.length>first)await openEntry(first)
@@ -200,7 +231,8 @@ async function changeFlag(i,action,automatic=false){
  const a=entries[i]
  if(!a)return
  const prop=action==='read'?'is_read':'starred'
- const flags=await request('articles/'+a.id,'PATCH',{[prop]:!a[prop]})
+ const pending=request('articles/'+a.id,'PATCH',{[prop]:!a[prop]})
+ const flags=await (action==='read'?writeRead(pending):pending)
  if(entries[i]!==a)return
  const feed=book.items[a[0]]
  if(!a.archived&&!isLater21(a))feed.unread+=a.is_read-flags.is_read;feed.stars+=flags.starred-a.starred
@@ -213,12 +245,14 @@ async function changeFlag(i,action,automatic=false){
 async function markRead(){
  dialog.close()
  if(!entries.length||appliedQuery!==input.value.trim())return
+ const version=epoch,owner=me
  const q=query(filter);q.set('through',entries[0].watermark||entries[0].id)
- const result=await request('articles/read?'+q,'POST')
+ const result=await writeRead(request('articles/read?'+q,'POST'))
+ if(me!==owner)return
  if(saved.items.length)refreshSearches()
  if(result.count)rememberUndo(result.undo,result.count+' · '+t('Als gelesen markiert'),true)
  else notify(tr816('Keine ungelesenen Artikel','No unread articles'))
- await select(filter)
+ if(version===epoch)await select(filter)
 }
 function applyBrand(){
  const title=me.instance.title
