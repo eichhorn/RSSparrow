@@ -21,7 +21,7 @@ Use amd64 or arm64, Docker Engine, Compose 2.23.1 or later and an unused port 80
 ```sh
 docker compose version
 mkdir rssparrow && cd rssparrow
-release=https://github.com/eichhorn/RSSparrow/releases/download/v0.3.2.5
+release=https://github.com/eichhorn/RSSparrow/releases/download/v0.3.2.6
 for file in compose.yaml image.txt SHA256SUMS; do
   curl -fSLO "$release/$file" || exit 1
 done
