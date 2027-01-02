@@ -1,16 +1,15 @@
-    location = /rssparrow/_hooks/site {
+    location = /rssparrow/_hooks/version {
         if ($request_method != POST) { return 405; }
         if ($http_authorization !~ "^Bearer [A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$") { return 401; }
-        client_max_body_size 1m;
-        client_body_buffer_size 1m;
+        client_max_body_size 1k;
         resolver 127.0.0.11 valid=10s ipv6=off;
         set $site_workflow n8n:5678;
-        proxy_pass http://$site_workflow/webhook/rssparrow-stable-site;
+        proxy_pass http://$site_workflow/webhook/rssparrow-version-update;
         proxy_pass_request_headers off;
         proxy_set_header Authorization $http_authorization;
         proxy_set_header Content-Type application/json;
         proxy_set_header Host $host;
         proxy_connect_timeout 5s;
-        proxy_read_timeout 80s;
+        proxy_read_timeout 95s;
         proxy_next_upstream off;
     }

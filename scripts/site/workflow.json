@@ -1,322 +1,44 @@
 {
-  "id": "RSSparrowSiteV01",
-  "name": "GitHub RSSparrow Site Deployment",
+  "id": "RSSparrowVersion",
+  "name": "GitHub RSSparrow Version Update",
   "active": false,
+  "description": "Refresh rssparrow.app and docs.rssparrow.app from a verified GitHub release. Notify via Pushover on failure.",
   "nodes": [
     {
-      "id": "ed7676fd-a6d9-481f-9fce-e8b6630d3aea",
-      "name": "Receive GitHub Deployment",
+      "id": "982c6d15-9b59-4876-b260-b3c290246ae0",
+      "name": "GitHub Deployment",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
       "position": [
         0,
         0
       ],
-      "type": "n8n-nodes-base.webhook",
-      "typeVersion": 2,
       "parameters": {
         "httpMethod": "POST",
-        "path": "rssparrow-stable-site",
-        "responseMode": "responseNode",
+        "path": "rssparrow-version-update",
+        "authentication": "jwtAuth",
+        "responseMode": "lastNode",
+        "responseData": "firstEntryJson",
         "options": {}
       },
-      "notes": "Receive the signed release bundle or a failure report from the GitHub Actions site workflow.",
+      "notes": "Verify the short-lived GitHub deployment token. The request body is ignored.",
       "notesInFlow": false,
-      "webhookId": "3d3edcfd-c7dd-42ea-b97b-5b6d4492d197"
+      "webhookId": "0959aff7-29ff-4f20-9f4f-94aed2cb11cc"
     },
     {
-      "id": "a62eed14-4f29-5971-8d5b-c4f1206447b6",
-      "name": "Verify GitHub Signature",
-      "position": [
-        224,
-        0
-      ],
-      "type": "CUSTOM.rssparrowPublish",
-      "typeVersion": 1,
-      "parameters": {
-        "operation": "authenticate"
-      },
-      "notes": "Verify the GitHub identity, workflow, branch and content digest. Reject expired, replayed or conflicting requests.",
-      "notesInFlow": false
-    },
-    {
-      "id": "f2f26fe6-14d9-599c-b3e6-af3133c75235",
-      "name": "Deployment Requested?",
-      "position": [
-        448,
-        0
-      ],
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.2,
-      "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": true,
-            "leftValue": "",
-            "typeValidation": "strict",
-            "version": 2
-          },
-          "conditions": [
-            {
-              "id": "579724b3-43d5-5e02-ae2e-cbd8c1d0f7a6",
-              "leftValue": "={{ $json.ok === true }}",
-              "rightValue": "",
-              "operator": {
-                "type": "boolean",
-                "operation": "true",
-                "singleValue": true
-              }
-            }
-          ],
-          "combinator": "and"
-        },
-        "options": {}
-      },
-      "notes": "Continue with a verified release. Route rejected requests and signed failure notices separately.",
-      "notesInFlow": false
-    },
-    {
-      "id": "06e2ccaf-b2bc-5eb3-a26d-d3d09254dff3",
-      "name": "Verified GitHub Run?",
-      "position": [
-        672,
-        320
-      ],
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.2,
-      "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": true,
-            "leftValue": "",
-            "typeValidation": "strict",
-            "version": 2
-          },
-          "conditions": [
-            {
-              "id": "683a5187-9e03-5c6e-a7b6-1d8ae666c633",
-              "leftValue": "={{ !!$json.runId && $json.code !== 401 && $json.code !== 409 }}",
-              "rightValue": "",
-              "operator": {
-                "type": "boolean",
-                "operation": "true",
-                "singleValue": true
-              }
-            }
-          ],
-          "combinator": "and"
-        },
-        "options": {}
-      },
-      "notes": "Only a verified GitHub run can trigger a push notification. Reject invalid requests without sending an alert.",
-      "notesInFlow": false
-    },
-    {
-      "id": "1276d32f-4a2c-5979-885f-cf5242a59e8b",
-      "name": "Reject Request",
-      "position": [
-        896,
-        512
-      ],
-      "type": "n8n-nodes-base.respondToWebhook",
-      "typeVersion": 1.4,
-      "parameters": {
-        "respondWith": "json",
-        "responseBody": "={{ $json.result }}",
-        "options": {
-          "responseCode": "={{ $json.code }}"
-        }
-      },
-      "notes": "Return the rejection status to the caller without disclosing any signed data.",
-      "notesInFlow": false
-    },
-    {
-      "id": "e312f536-7dda-524b-bc9d-35825e0f614c",
-      "name": "Validate Release",
-      "position": [
-        672,
-        -96
-      ],
-      "type": "CUSTOM.rssparrowPublish",
-      "typeVersion": 1,
-      "parameters": {
-        "operation": "validate"
-      },
-      "notes": "Check the stable version, image digest, Compose link, installation command and handbook pages.",
-      "notesInFlow": false
-    },
-    {
-      "id": "12c3d1cc-d809-5a39-9b8e-12003bca64f7",
-      "name": "Prepare Snapshot",
-      "position": [
-        896,
-        -96
-      ],
-      "type": "CUSTOM.rssparrowPublish",
-      "typeVersion": 1,
-      "parameters": {
-        "operation": "prepare"
-      },
-      "notes": "Create an inactive copy of the site assets after checking version order and image consistency.",
-      "notesInFlow": false
-    },
-    {
-      "id": "41b692fc-cfeb-5c5c-a167-524e4a075ea8",
-      "name": "Write Release Data",
-      "position": [
-        1120,
-        -96
-      ],
-      "type": "CUSTOM.rssparrowPublish",
-      "typeVersion": 1,
-      "parameters": {
-        "operation": "release"
-      },
-      "notes": "Save the verified release.json in the new snapshot.",
-      "notesInFlow": false
-    },
-    {
-      "id": "45b96f87-1db7-5a4a-b6e1-4fb3ab963659",
-      "name": "Update Website",
-      "position": [
-        1344,
-        -96
-      ],
-      "type": "CUSTOM.rssparrowPublish",
-      "typeVersion": 1,
-      "parameters": {
-        "operation": "website"
-      },
-      "notes": "Update version labels, download links, the installation command and the roadmap. Keep local artwork and legal text.",
-      "notesInFlow": false
-    },
-    {
-      "id": "030ceaae-634e-5f25-b620-c033756d2695",
-      "name": "Update Handbook",
-      "position": [
-        1568,
-        -96
-      ],
-      "type": "CUSTOM.rssparrowPublish",
-      "typeVersion": 1,
-      "parameters": {
-        "operation": "handbook"
-      },
-      "notes": "Write the matching handbook pages, styles, scripts and shared assets to the same snapshot.",
-      "notesInFlow": false
-    },
-    {
-      "id": "5d599c62-ff90-5030-8794-1c77fc0068bc",
-      "name": "Snapshot Ready?",
-      "position": [
-        1792,
-        -96
-      ],
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.2,
-      "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": true,
-            "leftValue": "",
-            "typeValidation": "strict",
-            "version": 2
-          },
-          "conditions": [
-            {
-              "id": "f5c6184b-b2b1-5624-992e-f8ebf075f4fa",
-              "leftValue": "={{ $json.ok === true }}",
-              "rightValue": "",
-              "operator": {
-                "type": "boolean",
-                "operation": "true",
-                "singleValue": true
-              }
-            }
-          ],
-          "combinator": "and"
-        },
-        "options": {}
-      },
-      "notes": "Only activate a complete snapshot. A failed operation blocks all subsequent writes.",
-      "notesInFlow": false
-    },
-    {
-      "id": "69eb371f-7ea6-56fe-9e17-1171bcbb1a29",
-      "name": "Activate Both Sites",
-      "position": [
-        2016,
-        -192
-      ],
-      "type": "CUSTOM.rssparrowPublish",
-      "typeVersion": 1,
-      "parameters": {
-        "operation": "activate"
-      },
-      "notes": "Switch both domains to the new snapshot together. Keep the previous target for recovery.",
-      "notesInFlow": false
-    },
-    {
-      "id": "968d1786-d186-5cb9-8a51-9d7c30b6131d",
-      "name": "Snapshot Active?",
-      "position": [
-        2240,
-        -192
-      ],
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.2,
-      "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": true,
-            "leftValue": "",
-            "typeValidation": "strict",
-            "version": 2
-          },
-          "conditions": [
-            {
-              "id": "1c80f7f6-bbde-5e3d-b2ad-a6c92bdd0a2b",
-              "leftValue": "={{ $json.ok === true }}",
-              "rightValue": "",
-              "operator": {
-                "type": "boolean",
-                "operation": "true",
-                "singleValue": true
-              }
-            }
-          ],
-          "combinator": "and"
-        },
-        "options": {}
-      },
-      "notes": "Run the live checks only after the snapshot is active.",
-      "notesInFlow": false
-    },
-    {
-      "id": "b9818bf6-0ad7-50ee-9748-cd03b2b4c5bd",
-      "name": "Get Release Data",
-      "position": [
-        2464,
-        -288
-      ],
+      "id": "982c6d15-9b59-4876-b260-b3c290246ae1",
+      "name": "Get version.json",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
+      "position": [
+        272,
+        0
+      ],
       "parameters": {
         "method": "GET",
-        "url": "https://rssparrow.app/release.json",
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "Cache-Control",
-              "value": "no-cache"
-            },
-            {
-              "name": "Accept-Encoding",
-              "value": "identity"
-            }
-          ]
-        },
+        "url": "=https://raw.githubusercontent.com/eichhorn/RSSparrow/{{ $json.jwtPayload.commit || 'site-stable' }}/version.json",
         "options": {
-          "timeout": 5000,
+          "timeout": 15000,
           "redirect": {
             "redirect": {
               "followRedirects": false
@@ -324,809 +46,129 @@
           },
           "response": {
             "response": {
-              "fullResponse": true,
-              "neverError": true,
-              "responseFormat": "file",
-              "outputPropertyName": "page"
+              "responseFormat": "json"
             }
           }
         }
       },
-      "notes": "Read the public release.json without redirects or cached data. Forward the response or transport error for verification.",
+      "notes": "Read the file at the signed commit so GitHub caches cannot serve an older release.",
       "notesInFlow": false,
-      "onError": "continueRegularOutput",
-      "alwaysOutputData": true
+      "onError": "continueErrorOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
     },
     {
-      "id": "92bb7d66-a1b4-5526-b663-cb5334436efe",
-      "name": "Verify Website",
+      "id": "982c6d15-9b59-4876-b260-b3c290246ae2",
+      "name": "Prepare Website Data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
       "position": [
-        2688,
-        -288
+        544,
+        0
       ],
-      "type": "CUSTOM.rssparrowPublish",
-      "typeVersion": 1,
       "parameters": {
-        "operation": "checkWebsite"
+        "mode": "runOnceForAllItems",
+        "jsCode": "const trigger = $('GitHub Deployment').first().json.jwtPayload\nif (trigger.failure) throw new Error('GitHub site job failed')\n\nconst { handbook, ...release } = $input.first().json\nconst { channel, version, tag, compose, install, image, highlight } = release\nconst base = 'https://github.com/eichhorn/RSSparrow/releases'\nconst expected = base + '/download/v' + version + '/compose.yaml'\nconst command = ['mkdir rssparrow && cd rssparrow', 'curl -fSLO ' + expected,\n  'docker compose run --rm init', 'docker compose up -d --wait'].join('\\n')\nif (!/^[a-f0-9]{40}$/.test(trigger.commit) || channel !== 'stable' ||\n    version !== trigger.version || !/^\\d+\\.\\d+\\.\\d+(?:\\.\\d+)?$/.test(version) ||\n    tag !== 'v' + version || compose !== expected || release.release !== base + '/tag/' + tag ||\n    install !== command || !image?.startsWith('ghcr.io/eichhorn/rssparrow:' + version + '@sha256:') ||\n    !highlight?.title || !highlight.description) throw new Error('Invalid stable version.json')\n\n// Only these files may be written. Prepare the whole set before writing anything.\nconst pages = 'architecture browser compose configuration file-layout first-run index read-later reader releases roadmap traefik'\nconst names = pages.split(' ').map(page => page + '.html')\nnames.push('guide.css', 'guide.js', 'jetbrains-mono.woff2', 'jetbrains-mono-license.txt', 'logo.svg')\nif (Object.keys(handbook).length !== names.length) throw new Error('Unexpected handbook files')\n\nconst files = []\nasync function add(path, bytes) {\n  const data = await this.helpers.prepareBinaryData(bytes, path.split('/').pop())\n  files.push({ json: { path, version }, binary: { data } })\n}\nfor (const name of names) {\n  const path = 'docs/' + name\n  const bytes = Buffer.from(handbook[path], 'base64')\n  if (!bytes.length || bytes.toString('base64') !== handbook[path]) throw new Error('Invalid ' + path)\n  await add.call(this, path, bytes)\n}\n\nconst metadata = Buffer.from(JSON.stringify(release, null, 2) + '\\n')\nfor (const path of ['docs/version.json', 'release.json', 'version.json']) {\n  await add.call(this, path, metadata)\n}\nreturn files"
       },
-      "notes": "Match the public release.json and the four public HTML pages against the active snapshot byte for byte.",
-      "notesInFlow": false
-    },
-    {
-      "id": "1021f2a7-ddc4-56f7-922a-8189ffeef43e",
-      "name": "Website Verified?",
-      "position": [
-        2912,
-        -288
-      ],
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.2,
-      "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": true,
-            "leftValue": "",
-            "typeValidation": "strict",
-            "version": 2
-          },
-          "conditions": [
-            {
-              "id": "73da740c-3a67-51fd-84d0-5447e5df027e",
-              "leftValue": "={{ $json.ok === true }}",
-              "rightValue": "",
-              "operator": {
-                "type": "boolean",
-                "operation": "true",
-                "singleValue": true
-              }
-            }
-          ],
-          "combinator": "and"
-        },
-        "options": {}
-      },
-      "notes": "Check the handbook only if the website and release data match.",
-      "notesInFlow": false
-    },
-    {
-      "id": "b7de04f3-80d7-5728-985e-affc8aeae992",
-      "name": "Get Handbook",
-      "position": [
-        3136,
-        -384
-      ],
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.5,
-      "parameters": {
-        "method": "GET",
-        "url": "https://docs.rssparrow.app/",
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "Cache-Control",
-              "value": "no-cache"
-            },
-            {
-              "name": "Accept-Encoding",
-              "value": "identity"
-            }
-          ]
-        },
-        "options": {
-          "timeout": 5000,
-          "redirect": {
-            "redirect": {
-              "followRedirects": false
-            }
-          },
-          "response": {
-            "response": {
-              "fullResponse": true,
-              "neverError": true,
-              "responseFormat": "file",
-              "outputPropertyName": "page"
-            }
-          }
-        }
-      },
-      "notes": "Read the public handbook landing page without redirects. Forward any request error to the comparison step.",
+      "notes": "Check the stable release. Prepare website metadata and the public handbook for both domains. Route GitHub failures to Pushover.",
       "notesInFlow": false,
-      "onError": "continueRegularOutput",
-      "alwaysOutputData": true
+      "onError": "continueErrorOutput"
     },
     {
-      "id": "bec992fc-13db-5afa-9461-56079df0d114",
-      "name": "Verify Handbook",
+      "id": "982c6d15-9b59-4876-b260-b3c290246ae3",
+      "name": "Update Websites",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1.1,
       "position": [
-        3360,
-        -384
+        816,
+        0
       ],
-      "type": "CUSTOM.rssparrowPublish",
-      "typeVersion": 1,
       "parameters": {
-        "operation": "checkHandbook"
-      },
-      "notes": "Compare the handbook landing page and every remaining page and asset with the active snapshot.",
-      "notesInFlow": false
-    },
-    {
-      "id": "b6951fad-9779-5f1c-b023-67dd8b1dc2fe",
-      "name": "Handbook Verified?",
-      "position": [
-        3584,
-        -384
-      ],
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.2,
-      "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": true,
-            "leftValue": "",
-            "typeValidation": "strict",
-            "version": 2
-          },
-          "conditions": [
-            {
-              "id": "29ae94f9-d1da-53d6-b16c-dc9617249381",
-              "leftValue": "={{ $json.ok === true }}",
-              "rightValue": "",
-              "operator": {
-                "type": "boolean",
-                "operation": "true",
-                "singleValue": true
-              }
-            }
-          ],
-          "combinator": "and"
-        },
+        "operation": "write",
+        "fileName": "=/data/rssparrow/{{ $json.path }}",
+        "dataPropertyName": "data",
         "options": {}
       },
-      "notes": "Keep the new snapshot only if both domains passed verification.",
-      "notesInFlow": false
+      "notes": "Write the handbook and version data for rssparrow.app and docs.rssparrow.app. GitHub checks the public files afterwards.",
+      "notesInFlow": false,
+      "onError": "continueErrorOutput"
     },
     {
-      "id": "80c41377-3292-5d45-9ca5-3bc2cc1ff77c",
-      "name": "Confirm Deployment",
-      "position": [
-        3808,
-        -480
-      ],
-      "type": "CUSTOM.rssparrowPublish",
-      "typeVersion": 1,
-      "parameters": {
-        "operation": "commit"
-      },
-      "notes": "Finalize the switch, release the writer lock and prepare the verified version and digest for GitHub.",
-      "notesInFlow": false
-    },
-    {
-      "id": "5c5d467e-e07a-541e-b3c3-20078d4e0474",
-      "name": "Deployment Confirmed?",
-      "position": [
-        4032,
-        -480
-      ],
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.2,
-      "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": true,
-            "leftValue": "",
-            "typeValidation": "strict",
-            "version": 2
-          },
-          "conditions": [
-            {
-              "id": "b47f7028-2e26-5ffa-ba6a-cbf8b9501482",
-              "leftValue": "={{ $json.ok === true }}",
-              "rightValue": "",
-              "operator": {
-                "type": "boolean",
-                "operation": "true",
-                "singleValue": true
-              }
-            }
-          ],
-          "combinator": "and"
-        },
-        "options": {}
-      },
-      "notes": "Confirm that the verified snapshot is still active and its rollback journal was closed.",
-      "notesInFlow": false
-    },
-    {
-      "id": "2ececdb6-d405-5219-82e1-c3f301cd1392",
-      "name": "Return Deployment Receipt",
-      "position": [
-        4256,
-        -576
-      ],
-      "type": "n8n-nodes-base.respondToWebhook",
-      "typeVersion": 1.4,
-      "parameters": {
-        "respondWith": "json",
-        "responseBody": "={{ $json.result }}",
-        "options": {
-          "responseCode": "={{ $json.code }}"
-        }
-      },
-      "notes": "Return the verified version and digest to GitHub Actions. Successful deployments stay silent.",
-      "notesInFlow": false
-    },
-    {
-      "id": "d3e1bb7f-49a0-5067-a02e-2432ecf70015",
-      "name": "Restore Previous Snapshot",
-      "position": [
-        4256,
-        160
-      ],
-      "type": "CUSTOM.rssparrowPublish",
-      "typeVersion": 1,
-      "parameters": {
-        "operation": "rollback"
-      },
-      "notes": "Restore the previous snapshot after an unsuccessful switch. Keep the active sites unchanged for earlier failures or signed GitHub reports.",
-      "notesInFlow": false
-    },
-    {
-      "id": "5e64bb77-8469-505b-898d-e585f671535f",
-      "name": "Return Failure Status",
-      "position": [
-        4480,
-        160
-      ],
-      "type": "n8n-nodes-base.respondToWebhook",
-      "typeVersion": 1.4,
-      "parameters": {
-        "respondWith": "json",
-        "responseBody": "={{ $json.result }}",
-        "options": {
-          "responseCode": "={{ $json.code }}"
-        }
-      },
-      "notes": "Return the publication error or acknowledge a signed failure report before contacting Pushover.",
-      "notesInFlow": false
-    },
-    {
-      "id": "942ad536-e08f-57d4-a0b6-e0a39ab01e22",
-      "name": "Notification Required?",
-      "position": [
-        4704,
-        160
-      ],
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.2,
-      "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": true,
-            "leftValue": "",
-            "typeValidation": "strict",
-            "version": 2
-          },
-          "conditions": [
-            {
-              "id": "42524d10-9928-56f5-8739-00ca8e1db8af",
-              "leftValue": "={{ !!$json.runId && $json.duplicate === false }}",
-              "rightValue": "",
-              "operator": {
-                "type": "boolean",
-                "operation": "true",
-                "singleValue": true
-              }
-            }
-          ],
-          "combinator": "and"
-        },
-        "options": {}
-      },
-      "notes": "Notify once per verified GitHub run and attempt. Escalate a failed restore separately.",
-      "notesInFlow": false
-    },
-    {
-      "id": "7afe3f2f-a7eb-5387-ad68-91fa4326233e",
-      "name": "Build Push Message",
-      "position": [
-        4928,
-        64
-      ],
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
-      "parameters": {
-        "assignments": {
-          "assignments": [
-            {
-              "id": "5a824198-42f8-5b4c-be00-c20f76838208",
-              "name": "title",
-              "type": "string",
-              "value": "={{ $json.rollback === 'failed' ? 'RSSparrow Recovery Failed' : 'RSSparrow Site Deployment Failed' }}"
-            },
-            {
-              "id": "7262bdbc-9545-520d-afb5-5114e803c911",
-              "name": "message",
-              "type": "string",
-              "value": "={{ ($json.version ? 'v' + $json.version + ' · ' : '') + $json.reason + '.\\n' + ($json.step === 'github' ? 'Check the GitHub Actions run.' : $json.rollback === 'failed' ? 'Automatic recovery failed. Check both sites now.' : $json.rollback === 'restored' ? 'Previous snapshot restored.' : 'The active sites were left unchanged.') }}"
-            },
-            {
-              "id": "10654062-8ee8-5cbb-826f-47a640ef4094",
-              "name": "url",
-              "type": "string",
-              "value": "={{ 'https://github.com/eichhorn/RSSparrow/actions/runs/' + $json.runId }}"
-            }
-          ]
-        },
-        "includeOtherFields": false,
-        "options": {}
-      },
-      "notes": "Include the affected step, recovery status and GitHub run link. Drop all other fields.",
-      "notesInFlow": false
-    },
-    {
-      "id": "39154775-b58f-5500-9c09-2be56c4cd694",
+      "id": "982c6d15-9b59-4876-b260-b3c290246ae4",
       "name": "Send Push Notification",
-      "position": [
-        5152,
-        64
-      ],
       "type": "n8n-nodes-base.pushover",
       "typeVersion": 1,
+      "position": [
+        1088,
+        288
+      ],
       "parameters": {
         "userKey": "",
-        "message": "={{ $json.message }}",
+        "message": "={{ 'RSSparrow website update failed at ' + ($('GitHub Deployment').first().json.jwtPayload.failure || $prevNode.name) + '. Check the GitHub Actions run.' }}",
         "priority": 0,
         "additionalFields": {
-          "title": "={{ $json.title }}",
-          "url": "={{ $json.url }}",
-          "url_title": "Open GitHub Run"
+          "title": "RSSparrow Website Update Failed",
+          "url": "https://github.com/eichhorn/RSSparrow/actions/workflows/site.yml",
+          "url_title": "Open GitHub Actions"
         }
       },
-      "notes": "Send the deployment failure to the configured Pushover recipient. The link opens the affected GitHub Actions run.",
+      "notes": "Notify the configured recipient only on a failed publication.",
       "notesInFlow": false,
-      "retryOnFail": true,
-      "maxTries": 2,
-      "waitBetweenTries": 1500
-    },
-    {
-      "id": "25643738-a315-5ded-a373-93093053605f",
-      "name": "Skip Duplicate Alert",
-      "position": [
-        4928,
-        336
-      ],
-      "type": "n8n-nodes-base.noOp",
-      "typeVersion": 1,
-      "parameters": {},
-      "notes": "Suppress repeated delivery attempts for the same incident.",
-      "notesInFlow": false
-    },
-    {
-      "id": "0a55aefb-6c5f-5fff-a0c0-9c324a621609",
-      "name": "GitHub Actions",
-      "position": [
-        -80,
-        -160
-      ],
-      "type": "n8n-nodes-base.stickyNote",
-      "typeVersion": 1,
-      "parameters": {
-        "content": "## GitHub Actions\nVerify the signed request before touching either site.",
-        "width": 656,
-        "height": 368,
-        "color": 5
-      }
-    },
-    {
-      "id": "80055ac3-f893-5a27-8cf6-2ea3c0fb123c",
-      "name": "Prepare Website & Handbook",
-      "position": [
-        592,
-        -256
-      ],
-      "type": "n8n-nodes-base.stickyNote",
-      "typeVersion": 1,
-      "parameters": {
-        "content": "## Prepare Website & Handbook\nKeep the active sites online while preparing the new files. A failed step stops subsequent writes.",
-        "width": 1328,
-        "height": 368,
-        "color": 7
-      }
-    },
-    {
-      "id": "d8add5ea-592c-5a3b-b9c4-1ce3d35e2d98",
-      "name": "Activation",
-      "position": [
-        1936,
-        -352
-      ],
-      "type": "n8n-nodes-base.stickyNote",
-      "typeVersion": 1,
-      "parameters": {
-        "content": "## Activation\nSwitch both domains together.",
-        "width": 432,
-        "height": 368,
-        "color": 4
-      }
-    },
-    {
-      "id": "2d0d9b59-f29d-5674-ae3c-29132ffdb5bd",
-      "name": "Website Check",
-      "position": [
-        2384,
-        -448
-      ],
-      "type": "n8n-nodes-base.stickyNote",
-      "typeVersion": 1,
-      "parameters": {
-        "content": "## Website Check\nCompare release.json and all four website pages.",
-        "width": 656,
-        "height": 368,
-        "color": 5
-      }
-    },
-    {
-      "id": "dce5c98b-5d76-5954-b7b3-9c7abcc3398f",
-      "name": "Handbook Check",
-      "position": [
-        3056,
-        -544
-      ],
-      "type": "n8n-nodes-base.stickyNote",
-      "typeVersion": 1,
-      "parameters": {
-        "content": "## Handbook Check\nCheck the landing page, guides and assets.",
-        "width": 656,
-        "height": 368,
-        "color": 5
-      }
-    },
-    {
-      "id": "d5d68ae4-b46b-5b5f-a7ee-6c036d9d6cbc",
-      "name": "Deployment Receipt",
-      "position": [
-        3728,
-        -752
-      ],
-      "type": "n8n-nodes-base.stickyNote",
-      "typeVersion": 1,
-      "parameters": {
-        "content": "## Deployment Receipt\nConfirm the verified snapshot to GitHub Actions.",
-        "width": 656,
-        "height": 464,
-        "color": 4
-      }
-    },
-    {
-      "id": "02bda06b-91c9-5d14-872f-3787e62e1010",
-      "name": "Recovery & Pushover",
-      "position": [
-        4176,
-        -96
-      ],
-      "type": "n8n-nodes-base.stickyNote",
-      "typeVersion": 1,
-      "parameters": {
-        "content": "## Recovery & Pushover\nRestore both sites if needed. Send one alert per failed attempt with a link to the run. Unverified requests stay silent.",
-        "width": 1104,
-        "height": 656,
-        "color": 3
-      }
+      "executeOnce": true
     }
   ],
   "connections": {
-    "Receive GitHub Deployment": {
+    "GitHub Deployment": {
       "main": [
         [
           {
-            "node": "Verify GitHub Signature",
+            "node": "Get version.json",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Verify GitHub Signature": {
+    "Get version.json": {
       "main": [
         [
           {
-            "node": "Deployment Requested?",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Deployment Requested?": {
-      "main": [
-        [
-          {
-            "node": "Validate Release",
+            "node": "Prepare Website Data",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Verified GitHub Run?",
+            "node": "Send Push Notification",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Validate Release": {
+    "Prepare Website Data": {
       "main": [
         [
           {
-            "node": "Prepare Snapshot",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Prepare Snapshot": {
-      "main": [
-        [
-          {
-            "node": "Write Release Data",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Write Release Data": {
-      "main": [
-        [
-          {
-            "node": "Update Website",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Update Website": {
-      "main": [
-        [
-          {
-            "node": "Update Handbook",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Update Handbook": {
-      "main": [
-        [
-          {
-            "node": "Snapshot Ready?",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Snapshot Ready?": {
-      "main": [
-        [
-          {
-            "node": "Activate Both Sites",
+            "node": "Update Websites",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Restore Previous Snapshot",
+            "node": "Send Push Notification",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Activate Both Sites": {
+    "Update Websites": {
       "main": [
-        [
-          {
-            "node": "Snapshot Active?",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Snapshot Active?": {
-      "main": [
-        [
-          {
-            "node": "Get Release Data",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Restore Previous Snapshot",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Get Release Data": {
-      "main": [
-        [
-          {
-            "node": "Verify Website",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Verify Website": {
-      "main": [
-        [
-          {
-            "node": "Website Verified?",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Website Verified?": {
-      "main": [
-        [
-          {
-            "node": "Get Handbook",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Restore Previous Snapshot",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Get Handbook": {
-      "main": [
-        [
-          {
-            "node": "Verify Handbook",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Verify Handbook": {
-      "main": [
-        [
-          {
-            "node": "Handbook Verified?",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Handbook Verified?": {
-      "main": [
-        [
-          {
-            "node": "Confirm Deployment",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Restore Previous Snapshot",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Confirm Deployment": {
-      "main": [
-        [
-          {
-            "node": "Deployment Confirmed?",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Deployment Confirmed?": {
-      "main": [
-        [
-          {
-            "node": "Return Deployment Receipt",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Restore Previous Snapshot",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Verified GitHub Run?": {
-      "main": [
-        [
-          {
-            "node": "Restore Previous Snapshot",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Reject Request",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Restore Previous Snapshot": {
-      "main": [
-        [
-          {
-            "node": "Return Failure Status",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Return Failure Status": {
-      "main": [
-        [
-          {
-            "node": "Notification Required?",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Notification Required?": {
-      "main": [
-        [
-          {
-            "node": "Build Push Message",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Skip Duplicate Alert",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Build Push Message": {
-      "main": [
+        [],
         [
           {
             "node": "Send Push Notification",
@@ -1139,11 +181,10 @@
   },
   "settings": {
     "executionOrder": "v1",
-    "executionTimeout": 65,
     "saveDataErrorExecution": "none",
     "saveDataSuccessExecution": "none",
     "saveManualExecutions": false,
-    "saveExecutionProgress": false
-  },
-  "description": "Publishes the stable RSSparrow website and handbook from GitHub Actions. Verifies both sites, restores the previous version on failure and sends deployment alerts via Pushover."
+    "saveExecutionProgress": false,
+    "executionTimeout": 85
+  }
 }
