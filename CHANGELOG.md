@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.3.2.5 · Offline images
+
+- Skip unavailable publisher images without generating repeated 404 responses. Continue saving text if gallery links expire during sync.
+
 ## v0.3.2.4 · Reading one feed at a time
 
 - Open a feed to see unread articles. Stories stay in place as you read them and disappear from the list when you leave and return. Choose **Show all articles** to revisit older stories.

@@ -48,7 +48,7 @@ async function download54(force){
   const pinned=s.items.filter(r=>r.manual||r.after)
   const eligible=list.filter(r=>!old.get(r.id)?.manual&&!old.get(r.id)?.after).slice(0,Math.max(0,p.limit-pinned.length))
   const next=[...pinned]
-  let used=lib.usage(next),limited=false
+  let used=lib.usage(next),limited=false,deniedMedia=0
   for(let i=0;i<eligible.length;i+=12){
    if(!own54(s))return
    const batch=eligible.slice(i,i+12)
@@ -78,11 +78,13 @@ async function download54(force){
      if(used+lib.size(text)>p.mb*1048576){limited=true;continue}
      let room=p.mb*1048576-used-lib.size(text)-(image?.size||0)
      for(const link of bodies[row.id]?.media||[]){
-      if(!own54(s)||room<=0)break
+      if(!own54(s)||room<=0||deniedMedia>=3)break
       if(!link.startsWith('/api/v1/articles/'+row.id+'/images/'))continue
       try{
        const res=await fetch(link,{cache:'no-store',signal:AbortSignal.timeout(6000)})
-       if(!res.ok||!/^image\/(png|jpeg|webp|gif)$/.test(res.headers.get('Content-Type')))continue
+       // Stale routes or an access failure must not block text sync.
+       if([400,401,403,404].includes(res.status)){deniedMedia++;continue}
+       if(res.status!==200||!/^image\/(png|jpeg|webp|gif)$/.test(res.headers.get('Content-Type')))continue
        const blob=await res.blob()
        if(blob.size<=room){media.push(blob);room-=blob.size}
       }catch{}
