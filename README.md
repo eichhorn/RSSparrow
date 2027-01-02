@@ -4,7 +4,7 @@
 
 # RSSparrow · Web & Feed Hub
 
-**v0.3.2.4 · Source** — Follow RSS and Atom feeds on your own server. A Go worker collects stories in PostgreSQL. Open the web reader on any device and pick up where you left off.
+**v0.3.2.4 · Stable** — Follow RSS and Atom feeds on your own server. A Go worker collects stories in PostgreSQL. Open the web reader on any device and pick up where you left off.
 
 | Build your library | Make time to read | Keep control |
 | --- | --- | --- |
@@ -18,7 +18,7 @@ Use Docker Engine with Compose v2.23.1 or later on Linux amd64 or arm64. Start i
 
 ```sh
 mkdir rssparrow && cd rssparrow
-curl -fSLO https://github.com/eichhorn/RSSparrow/releases/download/v0.3.2.3/compose.yaml
+curl -fSLO https://github.com/eichhorn/RSSparrow/releases/download/v0.3.2.4/compose.yaml
 docker compose run --rm init
 docker compose up -d --wait
 ```
