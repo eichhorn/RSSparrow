@@ -578,8 +578,13 @@ async function run(){
   const article={id:812,has_versions:true,edition:3,opened_edition:1,feed:catalog.items[0].id,title:'Image fixture',summary:'Preview',content:'Preview',url:'https://example.invalid/story',published:1700000000,is_read:true,starred:false}
   let showEvent=false
   const copy={...article,id:813,title:'Second fixture',copy_group:812,copy_reason:'near'}
-  await page.route(/\/api\/v1\/articles\?.*$/,r=>{
-   const params=new URL(r.request().url()).searchParams
+  await page.route(/\/api\/v1\/articles(?:\/visit)?\?.*$/,r=>{
+   const url=new URL(r.request().url()),params=url.searchParams
+   if(url.pathname.endsWith('/visit')){
+    assert.equal(r.request().method(),'POST')
+    assert.equal(params.get('view'),'unread')
+    assert.ok(r.request().postDataJSON().keep.includes(article.id))
+   }
    if(showEvent && params.get('cluster')==='1'){
     const items=params.has('event')?[article,{...copy,event_group:812}]:[{...article,event_group:812,copies:2,sources:[article.feed,99999]}]
     return r.fulfill({json:{items,before:null}})
