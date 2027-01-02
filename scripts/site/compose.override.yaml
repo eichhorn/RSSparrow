@@ -1,16 +1,10 @@
 services:
   n8n:
     environment:
-      N8N_CUSTOM_EXTENSIONS: /opt/n8n/rssparrow
+      N8N_RESTRICT_FILE_ACCESS_TO: "/data/coffee;/data/rssparrow"
     volumes:
       - type: bind
-        source: ./config/rssparrow
-        target: /opt/n8n/rssparrow
-        read_only: true
-        bind:
-          create_host_path: false
-      - type: bind
-        source: ../nginx/data/rssparrow-static
+        source: ../nginx/data/rssparrow-static/publication
         target: /data/rssparrow
         bind:
           create_host_path: false

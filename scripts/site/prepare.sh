@@ -1,5 +1,5 @@
 #!/bin/bash
-# Existing releases only. This workflow never changes Git refs, releases or image tags.
+# Build website data from existing immutable releases only.
 set -euo pipefail
 [[ "$GITHUB_REPOSITORY" == eichhorn/RSSparrow ]]
 [[ "$GITHUB_REF" == refs/heads/main || "${1:-}" == preview ]]
@@ -64,6 +64,11 @@ ready() {
     [[ "sha256:$actual" == "$expected" ]] || return 1
   done
 }
+build_site() {
+  node scripts/site-bundle.cjs "$input" "$RUNNER_TEMP/site-output"
+  python3 -B scripts/site/deliver.py --manifest "$RUNNER_TEMP/site-output"
+}
+
 case "${1:-}" in
   preview)
     # A read-only check for proposed site changes. No identity or delivery step.
@@ -71,7 +76,7 @@ case "${1:-}" in
     gh api "$api/releases/latest" > "$input/release-data.json"
     [[ "$(jq -er .tag_name "$input/release-data.json")" == "$tag" ]] || exit 0
     ready || { echo 'Existing release could not be independently verified.' >&2; exit 1; }
-    node scripts/site-bundle.cjs "$input" "$RUNNER_TEMP/site-output"
+    build_site
     ;;
   select) select_release ;;
   build)
@@ -82,7 +87,7 @@ case "${1:-}" in
       sleep 30
     done
     npm ci --prefix scripts/handbook --ignore-scripts --no-audit --no-fund
-    node scripts/site-bundle.cjs "$input" "$RUNNER_TEMP/site-output"
+    build_site
     [[ "$(gh api "$api/releases/latest" --jq .tag_name)" == "$tag" ]]
     [[ "$(gh api "$api/commits/main" --jq .sha)" == "$GITHUB_SHA" ]] || { echo 'A newer revision is available. Re-run from main.' >&2; exit 1; }
     ;;

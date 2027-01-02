@@ -42,6 +42,7 @@ jobs:
       - name: Test release packaging, rendering and signature checks
         run: |
           bash -n scripts/site/prepare.sh
+          bash -n scripts/site/publish.sh
           npm ci --prefix scripts/handbook --ignore-scripts --no-audit --no-fund
           node scripts/site-bundle-test.cjs
           node --test scripts/site/*-test.cjs
@@ -51,13 +52,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: bash scripts/site/prepare.sh preview
-      - name: Exercise the n8n graph, rollback and mock notifications on an isolated runner
+      - name: Test the five n8n nodes and mock failure notifications
         if: github.event_name == 'pull_request'
         run: bash scripts/site/integration.sh
   website:
     needs: verify
     outputs:
       delivery: ${{ steps.delivery.outcome }}
+      notified: ${{ steps.delivery.outputs.notified }}
     if: >-
       github.event_name != 'pull_request' &&
       github.repository == 'eichhorn/RSSparrow' && github.ref == 'refs/heads/main' &&
@@ -69,8 +71,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 24
     permissions:
-      contents: read
-      id-token: write
+      contents: write
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -87,14 +88,23 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: bash scripts/site/prepare.sh build
-      - name: Send one signed request and confirm activation
+      - name: Publish version.json on site-stable
+        id: site
+        if: steps.select.outputs.publish == 'yes'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/site/publish.sh
+      - name: Notify n8n and verify both websites
         id: delivery
         if: steps.select.outputs.publish == 'yes'
-        run: python3 -B scripts/site/deliver.py "$RUNNER_TEMP/site-output"
+        env:
+          SITE_SIGNING_KEY: ${{ secrets.SITE_SIGNING_KEY }}
+          SITE_COMMIT: ${{ steps.site.outputs.commit }}
+        run: python3 -B scripts/site/deliver.py "$RUNNER_TEMP/site-output" "$SITE_COMMIT"
   report:
     needs: [verify, website]
     if: >-
-      failure() && github.event_name != 'pull_request' &&
+      failure() && needs.website.outputs.notified != 'true' && github.event_name != 'pull_request' &&
       github.repository == 'eichhorn/RSSparrow' && github.ref == 'refs/heads/main' &&
       (github.event_name != 'workflow_run' ||
        (github.event.workflow_run.conclusion == 'success' &&
@@ -105,12 +115,12 @@ jobs:
     timeout-minutes: 3
     permissions:
       contents: read
-      id-token: write
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
       - name: Report a failed site job to n8n
         env:
+          SITE_SIGNING_KEY: ${{ secrets.SITE_SIGNING_KEY }}
           PHASE: ${{ needs.verify.result == 'failure' && 'verify' || needs.website.outputs.delivery == 'failure' && 'deliver' || 'build' }}
         run: python3 -B scripts/site/deliver.py --report "$PHASE"
