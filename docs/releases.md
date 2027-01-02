@@ -17,6 +17,8 @@ Beta and dev versions always use a three-part base with a channel suffix. Dev an
 
 Advance `VERSION` and `SourceVersion` together, then update the README, roadmap, verification guide and changelog. Keep private code and credentials out of release contexts.
 
+For stable updates, prepend a short English and German entry to `releaseNotes()` in `internal/web/static/settings.js`. Group user-visible changes under New, Improved and Fixed. Omit empty categories. Record the previous release’s GitHub publication date in UTC and leave the upcoming date unset until publication. Update `docs/site-highlight.json` for the same version. The local checks verify the notes against the source version.
+
 ## Installation
 
 The quickstart follows stable only. After publication, download the corresponding GitHub release asset to pin a version and digest instead. For each standalone template run docker compose run --rm init once, then docker compose up -d. Use docker compose pull followed by docker compose up -d to follow the selected public channel. Back up before upgrades. Each channel has a distinct project and volumes. Use different ports and origins for concurrent instances. Never change channels on a live database or reuse volumes between projects. Test restores before migrations. A rollback may require a compatible database backup.

@@ -14,6 +14,14 @@ function address(value){
 const active=()=>book.items.filter(r=>!r.removed&&!r.is_virtual)
 const member=(item,id)=>!item.removed&&!item.is_virtual&&(id===loose?!item.groups.length:item.groups.includes(id))
 const groupLabel=g=>g.localized?t(g.name):g.name
+function orderedFolderIDs(hasLoose=book.items.some(f=>member(f,loose))){
+ const ids=book.groups.slice().sort((a,b)=>groupLabel(a).localeCompare(groupLabel(b),state.lang)).map(g=>g.id)
+ if(hasLoose)ids.push(loose)
+ if(!state.folderOrder?.length)return ids
+ // Preserve the saved positions, then append newly created folders in name order.
+ const remaining=new Set(ids)
+ return state.folderOrder.filter(id=>remaining.delete(id)).concat([...remaining])
+}
 function display(id){
  const group=book.groups.find(g=>g.id===id)
  return group?groupLabel(group):book.items.find(r=>r.id===id)?.name??t(id)

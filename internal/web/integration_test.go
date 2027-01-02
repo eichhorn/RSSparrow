@@ -687,6 +687,33 @@ func TestPostgreSQL(t *testing.T) {
 	read19(list19, 2)
 	op19 := operation(call("POST", "articles/read?group=exact&through="+strconv.FormatInt(copyID, 10)+group19, "", 200))
 	read19(list19+"&view=unread", 1)
+	// Both copies have been read. Only a displayed copy from this feed may
+	// reappear during this visit, including when a cursor splits the results.
+	visit := "?feed=" + strconv.FormatInt(otherFeed, 10) + "&view=unread&sort=newest&group=smart"
+	keep := `{"keep":[` + strconv.FormatInt(copyID, 10) + "," + strconv.FormatInt(leader, 10) + "]}"
+	read19("articles"+visit, 1)
+	checkVisit := func(extra string, count int) {
+		t.Helper()
+		data := call("POST", "articles/visit"+visit+extra, keep, 200)
+		if err := json.Unmarshal([]byte(data), &page19); err != nil || len(page19.Items) != count || page19.Items[count-1].ID != copyID {
+			t.Fatal("wrong feed visit", err, data)
+		}
+	}
+	checkVisit("", 2)
+	checkVisit("&before="+strconv.FormatInt(page19.Items[0].ID, 10), 1)
+	read19("articles"+visit, 1)
+	call("POST", "articles/visit?view=unread", keep, 400)
+	call("POST", "articles/visit"+visit+"&through=1", keep, 400)
+	call("POST", "articles/visit"+visit+"&q=fixture", keep, 400)
+	call("POST", "articles/visit"+visit, `{"keep":[-1]}`, 400)
+	call("POST", "articles/visit"+visit, `{"keep":[]}`, 400)
+	archiveVisit := "articles/organize" + visit + group19 + "&through=" + strconv.FormatInt(copyID, 10)
+	archivedVisit := operation(call("POST", archiveVisit, `{"action":"archive",`+keep[1:], 200))
+	read19("articles?view=archive&q=duplicatefixture", 1)
+	if page19.Items[0].ID != copyID {
+		t.Fatal("group archive must stay within the feed")
+	}
+	restore(archivedVisit, 1)
 	restore(op19, 2)
 	read19(list19+"&view=unread&sort=oldest", 2)
 	if page19.Items[0].ID != leader {

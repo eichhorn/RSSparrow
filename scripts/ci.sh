@@ -86,3 +86,4 @@ python3 -B scripts/mailbox_test.py
 npm install --ignore-scripts --no-save --no-audit --no-fund --prefix "$work/reader" playwright-core@1.58.2
 NODE_PATH="$work/reader/node_modules" node scripts/browser.cjs
 NODE_PATH="$work/reader/node_modules" node scripts/feed-drag-browser.cjs
+NODE_PATH="$work/reader/node_modules" node scripts/feed-visit-browser.cjs

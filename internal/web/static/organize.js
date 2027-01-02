@@ -27,6 +27,7 @@ async function file21(i,action,options={},group=false){
  if(group){
   if(!confirm(tr('Alle Artikel dieser Gruppe in der aktuellen Ansicht archivieren?','Archive all articles of this group in the current view?')))return
   const q=groupQuery(a);q.set('through',a.watermark);path='articles/organize?'+q
+  options={...options,keep:retainedArticles(q)}
  }
  const result=await request(path,'POST',{action,...options})
  if(entries[i]!==a)return

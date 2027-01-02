@@ -46,5 +46,5 @@ function folder(name,item,indices,label){
  const expanded=!state.closed.includes(name)
  const children=expanded?orderedFeedIndices(name,indices).map(i=>item(book.items[i].id,badge(i),true)).join(''):''
  const target=' data-drop-folder="'+esc(name)+'"'
- return '<div class="folder"'+target+'><button class="toggle" data-folder="'+esc(name)+'" aria-expanded="'+expanded+'" aria-label="'+t(expanded?'Einklappen':'Aufklappen')+' · '+esc(label)+'">'+icon('down')+'</button>'+item(name,folderSign(state.folderIcons?.[name]))+'</div><div class="children"'+target+'>'+children+'</div>'
+ return '<div class="folder"'+target+'><button class="toggle" data-folder="'+esc(name)+'" aria-expanded="'+expanded+'" aria-label="'+t(expanded?'Einklappen':'Aufklappen')+' · '+esc(label)+'">'+icon('down')+'</button>'+item(name,folderSign(state.folderIcons?.[name]),true)+'</div><div class="children"'+target+'>'+children+'</div>'
 }

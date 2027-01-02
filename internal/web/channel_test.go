@@ -46,7 +46,7 @@ func TestDemoPolicy(t *testing.T) {
 			t.Error("allowed", s)
 		}
 	}
-	for _, s := range []string{"GET /", "GET /api/v1/catalog", "POST /api/v1/login", "PATCH /api/v1/articles/{id}"} {
+	for _, s := range []string{"GET /", "GET /api/v1/catalog", "POST /api/v1/login", "PATCH /api/v1/articles/{id}", "POST /api/v1/articles/visit"} {
 		if !demoAllowed(s) {
 			t.Error("denied", s)
 		}

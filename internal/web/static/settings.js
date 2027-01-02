@@ -98,7 +98,7 @@ const hints37={
  access43:'audit log invitations einladen zugang',oidc:'oidc issuer callback gruppen groups single sign-on sso',
  notices55:'quiet hours digest ruhezeit push sammelübersicht zustellung zeitplan',devices:'reeder google reader',mail:'imap newsletter smtp e-mail',backup:'restore backup',
  files:'opml xml',portable:'json export import',subs:'rss atom favicon cookie paywall',brand:'icon logo',
- blocker73:'easylist easyprivacy ads filter adblock hub tracking werbung cache',rules:'actions filter',about:'license lizenz version'
+ blocker73:'easylist easyprivacy ads filter adblock hub tracking werbung cache',rules:'actions filter',about:'license lizenz version release notes versionshinweise changelog updates neuerungen'
 }
 const settingsPaths37={
  palette:'M12 2a10 10 0 1 0 0 20q3 0 1.5-3t2-4h2C24 15 23 2 12 2Z M6 12h.2M9 7.5h.2M14 6.5h.2M18 10h.2',
@@ -377,6 +377,66 @@ function brandPage(){
 Object.assign(english,{
  'Über RSSparrow':'About','Version und Lizenz':'Version and license','Autor':'Author','Lizenz':'License'
 })
+// Add stable releases newest first. Fill in the previous GitHub publication date (UTC) at the next update.
+function releaseNotes(){
+ const l=tr816
+ return [
+  {version:'0.3.2.4',title:l('Ungelesene Artikel und Ordner','Unread articles and folders'),
+   new:[
+    l('Ziehe Ordner in die gewünschte Reihenfolge. Im Kontextmenü kannst du sie wieder alphabetisch sortieren.','Drag folders into the order you want. Use the context menu to sort them alphabetically again.'),
+    l('Unter „Über RSSparrow“ findest du jetzt die Versionshinweise.','You can now read release notes in About.')
+   ],
+   improved:[
+    l('Gelesene Artikel bleiben sichtbar, bis du den Feed verlässt. Beim nächsten Besuch siehst du nur ungelesene Artikel. Wähle im Feed-Menü „Alle Artikel anzeigen“, um die übrigen für diesen Besuch einzublenden.','Articles stay in place as you read them. When you return to the feed, only unread articles appear. Choose “Show all articles” in the feed menu to bring the others back for this visit.')
+   ]},
+  {version:'0.3.2.3',date:'2027-01-02',title:l('Persönliche Seitenleiste','Personal sidebar'),
+   new:[
+    l('Sortiere Feeds innerhalb eines Ordners per Drag & Drop oder über das Kontextmenü.','Reorder feeds within a folder by dragging them or using the context menu.'),
+    l('Unter „Lesen“ kannst du Favoriten, Später lesen, Archiv und Hinweise einzeln ausblenden.','In Reading, you can hide Starred, Read later, Archive and Notifications individually.')
+   ],
+   improved:[
+    l('Unter „… → Volltextdetails“ siehst du, wie viele Elemente gefiltert wurden und wann der Artikel vorgeladen wurde.','Open “⋯ → Full-text details” to see how many elements were filtered and when the article was preloaded.'),
+    l('Neue Konten starten auf Englisch. Deine bisherige Sprachwahl bleibt erhalten.','New accounts start in English. Existing language choices stay the same.')
+   ]},
+  {version:'0.3.2.2',date:'2027-01-01',title:l('Feed-Suche und Volltext','Feed discovery and full text'),
+   new:[
+    l('Wenn die Vorschau aktiviert ist, kannst du dort Cookies auswählen und den Volltext vor dem Speichern testen.','When the preview is enabled, you can choose cookie preferences there and test full text before saving.'),
+    l('Füge einen GitHub-Link zu einem öffentlichen Projekt ein, um dessen Releases zu abonnieren.','Paste a public GitHub repository link to follow its releases.')
+   ],
+   improved:[
+    l('Neue Cookie-Einstellungen gelten standardmäßig unbegrenzt. Ablaufdaten der Website bleiben gültig.','New cookie preferences default to Unlimited. Expiry dates set by the website still apply.'),
+    l('RSSparrow findet Feeds auch in verschachtelten Verzeichnissen und auf eigenen Feed-Servern.','RSSparrow also finds feeds in nested directories and on dedicated feed hosts.')
+   ]},
+  {version:'0.3.2.1',date:'2027-01-01',title:l('Websites abonnieren','Following websites'),
+   new:[l('Zum Abonnieren genügt eine Domain wie golem.de. RSSparrow sucht nach dem passenden Feed.','Enter a domain such as golem.de to subscribe. RSSparrow looks for the feed for you.')],
+   improved:[l('Fehlt einem Artikel ein Feed-Link, prüft RSSparrow auch die Startseite.','If an article has no feed link, RSSparrow checks the homepage too.')]},
+  {version:'0.3.2',date:'2027-01-01',title:l('Feed-Kompatibilität','Feed compatibility'),
+   fixed:[
+    l('Die Feeds von Golem.de und MIT Technology Review lassen sich wieder hinzufügen.','You can add the Golem.de and MIT Technology Review feeds again.'),
+    l('RSSparrow liest auch Feeds mit älteren Zeichensätzen wie ISO-8859-1.','RSSparrow can now read feeds with older text encodings such as ISO-8859-1.')
+   ]},
+  {version:'0.3.1',date:'2027-01-01',title:l('Installation','Installation'),
+   fixed:[l('Beim Einrichten bleiben vorhandene Verschlüsselungsschlüssel erhalten.','Setup preserves existing encryption keys.')]},
+  {version:'0.3.0',date:'2026-12-31',title:l('Erste stabile Version','First stable release'),
+   new:[
+    l('Abonniere RSS- und Atom-Feeds oder importiere deine Abos per OPML.','Follow RSS and Atom feeds or import subscriptions from OPML.'),
+    l('Lies Artikel offline, speichere sie für später und filtere neue Beiträge mit Regeln.','Read articles offline, save them for later and filter new stories with rules.')
+   ]}
+ ]
+}
+function releaseNotesHTML(version){
+ const l=tr816,labels={new:l('Neu','New'),improved:l('Verbessert','Improved'),fixed:l('Behoben','Fixed')}
+ const dates=new Intl.DateTimeFormat(state.lang,{dateStyle:'medium',timeZone:'UTC'})
+ return '<details class="releaseNotes"><summary>'+l('Versionshinweise','Release notes')+'</summary>'+
+  releaseNotes().map(note=>{
+   const current=note.version===version
+   const stamp=note.date?'<time datetime="'+note.date+'">'+dates.format(Date.parse(note.date))+'</time>':''
+   const groups=Object.entries(labels).map(([key,label])=>note[key]?.length?
+    '<h3>'+label+'</h3><ul>'+note[key].map(item=>'<li>'+esc(item)+'</li>').join('')+'</ul>':'').join('')
+   return '<details'+(current?' open':'')+'><summary>v'+esc(note.version)+' · '+esc(note.title)+' '+
+    (current?'<small>'+l('Installiert','Installed')+'</small>':stamp)+'</summary>'+groups+'</details>'
+  }).join('')+'</details>'
+}
 function aboutPage(){
  const l=tr816,version='__RELEASE_VERSION__',channel='__RELEASE_CHANNEL__'
  const link=(url,label)=>'<a target="_blank" rel="noopener noreferrer" href="'+url+'">'+esc(label)+' ↗</a>'
@@ -425,6 +485,7 @@ function aboutPage(){
   '<div class="projectTitle"><strong>RSSparrow</strong><span>v'+version+'</span><small class="releaseBadge">'+channel+'</small></div>'+
   '<p lang="en">Built with human imagination, artificial intelligence, and a suspicious amount of simulated emotional resilience. ❤️</p>'+
   (channel==='demo'?'<p role="note">'+l('Gemeinsame Demo mit täglichem Reset. Bitte keine persönlichen Daten eingeben.','Shared demo. Data and settings reset daily. Do not enter personal information.')+'</p>':'')+
+  releaseNotesHTML(version)+
   '<dl><dt>'+t('Autor')+'</dt><dd>Martin Eichhorn · <a href="mailto:info@rssparrow.app">info@rssparrow.app</a></dd>'+
   '<dt>'+t('Lizenz')+'</dt><dd>'+link('/agpl.txt','AGPL-3.0-only')+'</dd></dl>'+
   '<div class="projectLinks">'+link(website,'rssparrow.app')+link('https://buymeacoffee.com/meichhorn','Buy Me a Coffee')+'</div>'+

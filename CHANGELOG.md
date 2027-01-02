@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.3.2.4 · Reading one feed at a time
+
+- Open a feed to see unread articles. Stories stay in place as you read them and disappear from the list when you leave and return. Choose **Show all articles** to revisit older stories.
+- Drag folders into your preferred order or use **Move up** and **Move down**. Restore alphabetical folder order without changing the order of feeds inside them.
+- Expand **About → Release notes** to see new features, improvements and fixes in English or German.
+
 ## v0.3.2.3 · A more personal sidebar
 
 - Drag feeds above or below one another within each folder. Use **Move up** and **Move down** from the context menu or restore alphabetical order.

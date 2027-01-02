@@ -13,8 +13,29 @@ import (
 // JSON projections only expose a finite return time or null.
 const undatedWake = "infinity"
 
+type filingRequest struct {
+	Action, Local, Zone string
+	Unread              bool
+	Instapaper          bool // Older clients send this field. Only a server-side user link grants consent.
+}
+
 func (s *Server) fileArticle(w http.ResponseWriter, r *http.Request, a actor) error {
-	return s.fileRows(w, r, "SELECT id FROM articles WHERE owner=$1 AND id=$2", []any{a.ID, resourceID(r)}, false)
+	var p filingRequest
+	if decode(r, &p) != nil {
+		return invalid
+	}
+	return s.fileRows(w, r, "SELECT id FROM articles WHERE owner=$1 AND id=$2", []any{a.ID, resourceID(r)}, p, false)
+}
+
+func (s *Server) fileGroup(w http.ResponseWriter, r *http.Request, a actor) error {
+	var p struct {
+		filingRequest
+		Keep []int64 `json:"keep"`
+	}
+	if decode(r, &p) != nil {
+		return invalid
+	}
+	return s.articlePage(w, r, a, articleScope{keep: p.Keep, filing: &p.filingRequest})
 }
 
 func reminderTime(local, zone string, now time.Time) (time.Time, error) {
@@ -33,15 +54,7 @@ func reminderTime(local, zone string, now time.Time) (time.Time, error) {
 	return t, nil
 }
 
-func (s *Server) fileRows(w http.ResponseWriter, r *http.Request, ids string, args []any, group bool) error {
-	var p struct {
-		Action, Local, Zone string
-		Unread              bool
-		Instapaper          bool // Older clients send this field. Only a server-side user link grants consent.
-	}
-	if decode(r, &p) != nil {
-		return invalid
-	}
+func (s *Server) fileRows(w http.ResponseWriter, r *http.Request, ids string, args []any, p filingRequest, group bool) error {
 	var wake any
 	switch p.Action {
 	case "archive", "restore":

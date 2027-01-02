@@ -33,40 +33,47 @@ function pruneFeedOrder(){
 // Only called after a successful catalog edit. On merge, keep the target's
 // existing positions and append any explicitly ordered source members.
 function renameFeedOrder(from,name){
+ const to=name&&groupID(name)
+ const folders=state.folderOrder
+ if(folders?.includes(from)&&from!==to){
+  if(!to||folders.includes(to)||book.groups.some(g=>g.id===to))state.folderOrder=folders.filter(id=>id!==from)
+  else state.folderOrder=folders.map(id=>id===from?to:id)
+ }
  const keys=state.feedOrder?.[from]
  if(!keys)return
  delete state.feedOrder[from]
- if(name){
-  const to=groupID(name)
+ if(to){
   state.feedOrder[to]=[...new Set([...(state.feedOrder[to]||[]),...keys])]
  }
 }
 
-function setFeedOrder(folder,keys){
- const owner=me,previous=state.feedOrder?.[folder]
- state.feedOrder??={}
- if(keys)state.feedOrder[folder]=keys
- else delete state.feedOrder[folder]
+// A null parent means the top-level list of folders.
+function setSidebarOrder(parent,keys){
+ const orders=parent===null?state:(state.feedOrder??={})
+ const field=parent??'folderOrder'
+ const owner=me,previous=orders[field]
+ if(keys)orders[field]=keys
+ else delete orders[field]
  draw()
  // The preferences queue reports errors. Revert only this attempted change
- // if the user hasn't moved the feed again in the meantime.
+ // if the user hasn't moved the item again in the meantime.
  save(true).catch(()=>{
-  if(me!==owner||state.feedOrder?.[folder]!==keys)return
-  if(previous)state.feedOrder[folder]=previous
-  else delete state.feedOrder[folder]
+  if(me!==owner||orders[field]!==keys)return
+  if(previous)orders[field]=previous
+  else delete orders[field]
   draw()
  })
 }
 
-function placeSidebarFeed(key,folder,placement){
- const keys=orderedFeedKeys(folder)
+function placeSidebarItem(key,parent,placement){
+ const keys=parent===null?orderedFolderIDs():orderedFeedKeys(parent)
  const from=keys.indexOf(key),anchor=keys.indexOf(placement.key)
  if(from<0||anchor<0||from===anchor)return
  const to=anchor+(placement.after?1:0)-(from<anchor?1:0)
  if(to===from)return
  keys.splice(from,1)
  keys.splice(to,0,key)
- setFeedOrder(folder,keys)
+ setSidebarOrder(parent,keys)
  return true
 }
 
@@ -77,17 +84,23 @@ function feedOrderMenu(target,id,add){
   const area=source?'.children':'.folder'
   $('nav '+area+'[data-drop-folder="'+folder+'"] [data-filter="'+id+'"]')?.focus()
  }
- if(source){
-  const keys=orderedFeedKeys(folder),i=keys.indexOf(source.key)
+ if(source||target.closest('.folder')){
+  const keys=source?orderedFeedKeys(folder):orderedFolderIDs(),i=keys.indexOf(source?.key??id)
   const move=step=>{
-   moveSidebarFeed(source,folder,{key:keys[i+step],after:step>0})
+   const placement={key:keys[i+step],after:step>0}
+   if(source)moveSidebarFeed(source,folder,placement)
+   else placeSidebarItem(id,null,placement)
    restoreFocus()
   }
   if(i>0)add('Nach oben','Move up',()=>move(-1))
   if(i>=0&&i<keys.length-1)add('Nach unten','Move down',()=>move(1))
+  if(!source&&state.folderOrder?.length)add('Ordner alphabetisch sortieren','Sort folders alphabetically',()=>{
+   setSidebarOrder(null)
+   restoreFocus()
+  })
  }
  if(state.feedOrder?.[folder])add('Feeds alphabetisch sortieren','Sort feeds alphabetically',()=>{
-  setFeedOrder(folder)
+  setSidebarOrder(folder)
   restoreFocus()
  })
 }
@@ -119,7 +132,7 @@ let feedMoving=false
 async function moveSidebarFeed(source,to,placement){
  if(feedMoving||dialog.open||!source||source.owner!==me)return
  if(to===source.from){
-  if(placement&&source.revision===book.revision)placeSidebarFeed(source.key,to,placement)
+  if(placement&&source.revision===book.revision)placeSidebarItem(source.key,to,placement)
   return
  }
  const payload=feedMoveRequest(source,to)
@@ -141,7 +154,7 @@ async function moveSidebarFeed(source,to,placement){
    }
    const pruned=pruneFeedOrder(),expand=state.closed.includes(to)
    if(expand)state.closed=state.closed.filter(id=>id!==to)
-   if(!placement||!placeSidebarFeed(source.key,to,placement)){
+   if(!placement||!placeSidebarItem(source.key,to,placement)){
     if(pruned||expand)save(true)
     draw()
    }
@@ -196,15 +209,27 @@ function installFeedDrag(nav){
   marked?.classList.remove('feedTarget','feedBefore','feedAfter')
   marked=null
  }
+ const lowerHalf=(row,y)=>{
+  const rect=row.getBoundingClientRect()
+  return y>=rect.top+rect.height/2
+ }
  const destination=e=>{
   const area=e.target.closest('[data-drop-folder]')
   if(!area)return
-  const to=area.dataset.dropFolder,button=e.target.closest('.children button[draggable=true]')
+  const to=area.dataset.dropFolder
+  if(source.folder){
+   if(to===source.folder)return
+   // The heading and its expanded feeds always move as a single block.
+   const children=area.classList.contains('children')
+   const after=children||lowerHalf(area,e.clientY)
+   const mark=after&&!children&&area.nextElementSibling?.childElementCount?area.nextElementSibling:area
+   return {mark,style:after?'feedAfter':'feedBefore',placement:{key:to,after}}
+  }
+  const button=e.target.closest('.children button[draggable=true]')
   if(button){
    const item=book.items.find(f=>f.id===button.dataset.filter)
    if(!item||button===origin)return
-   const rect=button.getBoundingClientRect()
-   const after=e.clientY>=rect.top+rect.height/2
+   const after=lowerHalf(button,e.clientY)
    return {to,mark:button,style:after?'feedAfter':'feedBefore',placement:{key:item.key,after}}
   }
   if(to===source.from)return
@@ -220,17 +245,19 @@ function installFeedDrag(nav){
   nav.classList.remove('feedDragging')
  }
  nav.addEventListener('dragstart',e=>{
-  const button=e.target.closest('.children button[draggable=true]')
-  if(!button)return
-  source=feedDragSource(button)
+  const button=e.target.closest('[data-drop-folder] button[draggable=true]')
+  if(!button||!me||!book)return
+  const folder=button.closest('.folder')?.dataset.dropFolder
+  source=folder?{owner:me,revision:book.revision,folder}:feedDragSource(button)
   if(!source||feedMoving||dialog.open||!e.dataTransfer){finish();e.preventDefault();return}
   origin=button
   button.addEventListener('dragend',finish,{once:true})
   // Never expose feed names, private feed URLs or identifiers outside the app.
   e.dataTransfer.effectAllowed='move'
-  e.dataTransfer.setData('application/x-rssparrow-feed','move')
+  e.dataTransfer.setData(folder?'application/x-rssparrow-folder':'application/x-rssparrow-feed','move')
   nav.classList.add('feedDragging')
   origin.classList.add('feedOrigin')
+  if(folder)return
   const unfiled=nav.querySelector('.folder[data-drop-folder="'+loose+'"]')
   if(source.from!==loose&&(!unfiled||source.groups.length>1)){
    extra=document.createElement('div')
@@ -259,7 +286,10 @@ function installFeedDrag(nav){
   e.preventDefault()
   const picked=source,dest=destination(e)
   finish()
-  if(dest)moveSidebarFeed(picked,dest.to,dest.placement)
+  if(!dest||!me||picked.owner!==me||dialog.open)return
+  if(picked.folder){
+   if(book.revision===picked.revision)placeSidebarItem(picked.folder,null,dest.placement)
+  }else moveSidebarFeed(picked,dest.to,dest.placement)
  })
 }
 
