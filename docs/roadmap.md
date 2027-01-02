@@ -1,5 +1,9 @@
 # Roadmap
 
+## v0.3.2.5 · Offline images
+
+- Skip unavailable publisher images without generating repeated 404 responses. Continue saving text if gallery links expire during sync.
+
 ## v0.3.2.4 · Reading one feed at a time
 
 Read through a feed without losing your place. Return to see only unread articles, arrange folders in the sidebar and browse release notes in About.

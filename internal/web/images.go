@@ -1,11 +1,13 @@
 package web
 
 import (
+	"context"
 	"crypto/rand"
 	"github.com/eichhorn/rssparrow/internal/feeds"
 	"net/http"
 	"strconv"
 	"sync"
+	"time"
 )
 
 // Only addresses discovered during authorized extraction can be requested.
@@ -20,6 +22,7 @@ type imageRegistry struct {
 	refs  map[string]imageRef
 	keys  [8192]string
 	next  int
+	retry map[imageRef]time.Time
 }
 
 func (r *imageRegistry) register(owner, id int64) feeds.ImageRoute {
@@ -66,9 +69,39 @@ func (s *Server) articleImage(w http.ResponseWriter, r *http.Request, a actor) e
 	if err := s.db.QueryRowContext(ctx, "SELECT 1 FROM articles WHERE owner=$1 AND id=$2", a.ID, id).Scan(&exists); err != nil {
 		return err
 	}
-	data, typ, err := feeds.FetchImage(ctx, address)
+	return s.images.serveAuthorized(ctx, w, imageRef{a.ID, id, address}, feeds.FetchImage)
+}
+
+// Only called after token and database ownership checks. New tokens for
+// the same article share a short retry delay, never across users.
+func (r *imageRegistry) serveAuthorized(ctx context.Context, w http.ResponseWriter, ref imageRef, fetch func(context.Context, string) ([]byte, string, error)) error {
+	r.mu.Lock()
+	until := r.retry[ref]
+	r.mu.Unlock()
+	w.Header().Set("Cache-Control", "private, no-store")
+	if time.Now().Before(until) {
+		w.WriteHeader(http.StatusNoContent)
+		return nil
+	}
+	data, typ, err := fetch(ctx, ref.address)
 	if err != nil {
-		return problem{404, "image_unavailable"}
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		r.mu.Lock()
+		if r.retry == nil {
+			r.retry = make(map[imageRef]time.Time)
+		}
+		if len(r.retry) >= 1024 {
+			for key := range r.retry {
+				delete(r.retry, key)
+				break
+			}
+		}
+		r.retry[ref] = time.Now().Add(5 * time.Minute)
+		r.mu.Unlock()
+		w.WriteHeader(http.StatusNoContent)
+		return nil
 	}
 	w.Header().Set("Content-Type", typ)
 	w.Header().Set("Cache-Control", "private, max-age=900")

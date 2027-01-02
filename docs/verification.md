@@ -1,4 +1,10 @@
-# Verification · v0.3.2.4
+# Verification · v0.3.2.5
+
+## Checks for v0.3.2.5
+
+Run `go test ./internal/web -run TestImageRetry` and `node scripts/image-sync-test.cjs`. Authorized publisher failures return 204 and use a five-minute in-process retry delay scoped to the owner, article and URL (at most 1024 entries). Unknown and mismatched tokens still return 404. Stop gallery requests after three access errors per sync to limit stale links after restarts. Other tabs and regular full-text views have independent requests.
+
+After deployment verify article text, valid images and status counts during a normal sync. Check proxy logs for repeated missing routes. No proxy rule changes are required.
 
 Run `sh scripts/check.sh` for Go tests, vet, formatting, JavaScript checks, mailbox fixtures, license and version consistency. Use `RSSPARROW_DISPOSABLE=yes sh scripts/ci.sh` only on a disposable Docker host with Compose, Chrome, Node, Python and port 8080 available. This creates temporary databases, exercises setup, PostgreSQL, sync, backup and browser behavior, then removes the test volumes. Development revisions also test the disposable demo.
 

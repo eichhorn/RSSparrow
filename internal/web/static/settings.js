@@ -381,7 +381,9 @@ Object.assign(english,{
 function releaseNotes(){
  const l=tr816
  return [
-  {version:'0.3.2.4',title:l('Ungelesene Artikel und Ordner','Unread articles and folders'),
+  {version:'0.3.2.5',title:l('Offline-Bilder','Offline images'),
+   fixed:[l('Fehlende Bilder lösen beim Offline-Abgleich seltener eine Zugriffssperre aus. Artikeltexte werden weiter gespeichert.','Missing images are less likely to trigger an access block during offline sync. Article text continues to download.')]},
+  {version:'0.3.2.4',date:'2027-01-02',title:l('Ungelesene Artikel und Ordner','Unread articles and folders'),
    new:[
     l('Ziehe Ordner in die gewünschte Reihenfolge. Im Kontextmenü kannst du sie wieder alphabetisch sortieren.','Drag folders into the order you want. Use the context menu to sort them alphabetically again.'),
     l('Unter „Über RSSparrow“ findest du jetzt die Versionshinweise.','You can now read release notes in About.')

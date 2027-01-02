@@ -1,5 +1,5 @@
 {
-  "version": "0.3.2.4",
-  "title": "Reading one feed at a time",
-  "description": "Keep stories in place while you read. Come back to just the unread ones, drag folders into order and browse release notes in About."
+  "version": "0.3.2.5",
+  "title": "Offline images",
+  "description": "Keep saving article text when a publisher image is unavailable or a gallery link expires during offline sync."
 }
