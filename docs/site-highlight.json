@@ -1,5 +1,5 @@
 {
-  "version": "0.3.2.5",
-  "title": "Offline images",
-  "description": "Keep saving article text when a publisher image is unavailable or a gallery link expires during offline sync."
+  "version": "0.3.2.6",
+  "title": "Article covers",
+  "description": "See the cover once when the article already includes a resized version of the same image."
 }
